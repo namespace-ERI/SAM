@@ -1,0 +1,79 @@
+# Data files
+/data/*
+!/data/api_dict.json
+!/data/BrowseComp/
+!/data/BrowseCompPlus/
+!/data/WideSearch/
+!/data/HLE/
+/data/BrowseComp/*/
+/data/BrowseCompPlus/*/
+/data/WideSearch/*/
+/data/WideSearch/widesearch_gold/*/
+!/data/WideSearch/widesearch_gold/
+!/data/WideSearch/widesearch_gold/*
+/data/HLE/*/
+datasets/
+
+# GEM data processing artifacts
+/data_process/rl/rl_data/
+/data_process/rl/outputs/
+/data_process/sft/all_data/
+/data_process/sft/outputs/
+
+# GEM training artifacts
+/training/rl/models/
+/training/rl/outputs/
+/training/sft/outputs/
+
+# Index and model files
+*.index
+*.pkl
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+
+# Results and outputs
+results/
+outputs/
+logs/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environment
+.env
+*.env
+.venv/
+env/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Archives
+*.tar.gz
+*.zip
+*.tar
+*.gz
+
+# Large files
+*.arrow
+*.parquet
+*.h5
+*.hdf5

@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environments
+.venv/
+venv/
+env/
+
+# Runtime outputs
+logs/
+results/
+wrong_results/
+output/
+outputs/
+*.log
+
+# SAM benchmark outputs
+SAM/data/**/logs/*
+SAM/data/**/results/*
+!SAM/data/**/logs/.gitkeep
+!SAM/data/**/results/.gitkeep
+
+# Aggregation outputs
+AgentFugue/aggregate/output/
+AgentFugue/aggagent*/
+
+# Training/data processing artifacts
+SAM/data_process/**/outputs/
+SAM/data_process/**/all_data/
+SAM/data_process/**/rl_data/
+SAM/training/**/outputs/
+SAM/training/**/wandb/
+
+# Large local artifacts
+SAM/data/BrowseCompPlus/corpus/
+SAM/data/BrowseCompPlus/corpus_index*/
+*.arrow
+*.parquet
+
+# Editor/system
+.DS_Store
+.idea/
+.vscode/

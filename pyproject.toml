@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sam-toolkit"
+version = "0.1.0"
+description = "Unified SAM, AgentFugue, Gizmo, and AggAgent toolkit for long-horizon agents."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "datasets",
+    "faiss-cpu",
+    "langchain-core",
+    "numpy",
+    "openai",
+    "pydantic",
+    "requests",
+    "tiktoken",
+    "tqdm",
+]
+
+[project.optional-dependencies]
+aggregation = [
+    "litellm",
+    "rouge-score",
+    "soundfile",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["Gizmo*", "SAM*", "AgentFugue*"]
+exclude = ["third_party*", "SAM.data*"]

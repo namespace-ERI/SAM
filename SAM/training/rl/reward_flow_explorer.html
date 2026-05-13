@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Memory Reward Flow Explorer</title>
+  <style>
+    :root {
+      --bg: #f6f1e8;
+      --bg-strong: #efe4d2;
+      --panel: rgba(255, 252, 247, 0.86);
+      --panel-border: rgba(74, 62, 47, 0.12);
+      --ink: #2f261d;
+      --muted: #6f6253;
+      --accent: #0f6d78;
+      --accent-2: #cf5d2e;
+      --good: #2a8f61;
+      --bad: #c34747;
+      --mid: #8b7a63;
+      --line: rgba(47, 38, 29, 0.18);
+      --shadow: 0 24px 60px rgba(53, 44, 33, 0.12);
+      --radius: 22px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(15, 109, 120, 0.16), transparent 28%),
+        radial-gradient(circle at top right, rgba(207, 93, 46, 0.12), transparent 26%),
+        linear-gradient(180deg, #fbf7f0 0%, var(--bg) 50%, #f1e5d4 100%);
+      font-family: "Segoe UI Variable", "Trebuchet MS", "Gill Sans", sans-serif;
+    }
+
+    body {
+      padding: 28px;
+    }
+
+    .page {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: grid;
+      gap: 20px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.3fr 0.9fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .hero-copy {
+      padding: 28px 30px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-copy::after {
+      content: "";
+      position: absolute;
+      right: -40px;
+      bottom: -40px;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(15, 109, 120, 0.16), transparent 68%);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(15, 109, 120, 0.1);
+      color: var(--accent);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    h1 {
+      margin: 16px 0 12px;
+      font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      font-size: clamp(2rem, 3vw, 3.4rem);
+      line-height: 1.02;
+      letter-spacing: -0.03em;
+    }
+
+    .lead {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+      font-size: 1rem;
+      max-width: 78ch;
+    }
+
+    .summary-grid {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .summary-card {
+      border-radius: 18px;
+      padding: 14px 14px 16px;
+      background: rgba(255, 255, 255, 0.62);
+      border: 1px solid rgba(47, 38, 29, 0.08);
+    }
+
+    .summary-label {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .summary-value {
+      font-size: 1.42rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .formula-panel {
+      padding: 24px 24px 22px;
+      display: grid;
+      gap: 12px;
+      align-content: start;
+    }
+
+    .formula-panel h2,
+    .controls h2,
+    .visual h2,
+    .inspector h2,
+    .samples h2 {
+      margin: 0;
+      font-size: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .formula-box {
+      border-radius: 18px;
+      padding: 14px 16px;
+      background: rgba(255, 255, 255, 0.68);
+      border: 1px solid rgba(47, 38, 29, 0.08);
+    }
+
+    .formula-box strong {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 0.95rem;
+    }
+
+    .formula-box code {
+      display: block;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(15, 109, 120, 0.08);
+      color: var(--ink);
+      font-size: 0.93rem;
+      white-space: normal;
+      line-height: 1.45;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 360px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .controls {
+      padding: 24px;
+      display: grid;
+      gap: 18px;
+      position: sticky;
+      top: 20px;
+    }
+
+    .section-title {
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+
+    .muted {
+      color: var(--muted);
+      line-height: 1.55;
+      margin: 0;
+      font-size: 0.95rem;
+    }
+
+    .control-group {
+      display: grid;
+      gap: 10px;
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.62);
+      border: 1px solid rgba(47, 38, 29, 0.08);
+    }
+
+    .slider-row {
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr) 54px;
+      gap: 10px;
+      align-items: center;
+      font-size: 0.95rem;
+    }
+
+    .slider-row span:last-child {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(47, 38, 29, 0.14);
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--ink);
+      font: inherit;
+    }
+
+    .step-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+      font-size: 0.92rem;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 14px;
+      background: rgba(15, 109, 120, 0.11);
+      color: var(--accent);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 160ms ease, background 160ms ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      background: rgba(15, 109, 120, 0.18);
+    }
+
+    .main-column {
+      display: grid;
+      gap: 20px;
+    }
+
+    .visual {
+      padding: 24px;
+    }
+
+    .visual-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      align-items: end;
+      margin-bottom: 18px;
+    }
+
+    .visual-header p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      max-width: 70ch;
+      line-height: 1.55;
+    }
+
+    .legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .dot.good { background: var(--good); }
+    .dot.bad { background: var(--bad); }
+    .dot.accent { background: var(--accent); }
+    .dot.neutral { background: var(--mid); }
+
+    #tree-svg {
+      width: 100%;
+      min-height: 640px;
+      display: block;
+      border-radius: 18px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.56), rgba(255, 255, 255, 0.24)),
+        repeating-linear-gradient(
+          to right,
+          transparent 0,
+          transparent 139px,
+          rgba(47, 38, 29, 0.04) 140px
+        );
+      border: 1px solid rgba(47, 38, 29, 0.08);
+    }
+
+    .inspector-samples {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 20px;
+    }
+
+    .inspector,
+    .samples {
+      padding: 24px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .highlight {
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(15, 109, 120, 0.1), rgba(255, 255, 255, 0.7));
+      border: 1px solid rgba(15, 109, 120, 0.14);
+    }
+
+    .highlight strong {
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .metric-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      border-radius: 16px;
+      padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.64);
+      border: 1px solid rgba(47, 38, 29, 0.08);
+    }
+
+    .metric .label {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .metric .value {
+      font-size: 1.2rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .formula-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .formula-line {
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.68);
+      border: 1px solid rgba(47, 38, 29, 0.08);
+      line-height: 1.55;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .formula-line strong {
+      color: var(--accent);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: rgba(255, 255, 255, 0.62);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 14px 14px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      background: rgba(15, 109, 120, 0.08);
+    }
+
+    tbody td {
+      padding: 12px 14px;
+      border-top: 1px solid rgba(47, 38, 29, 0.08);
+      font-variant-numeric: tabular-nums;
+    }
+
+    tbody tr:hover {
+      background: rgba(15, 109, 120, 0.05);
+    }
+
+    .note {
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: rgba(47, 38, 29, 0.06);
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    @media (max-width: 1180px) {
+      .hero,
+      .layout,
+      .inspector-samples {
+        grid-template-columns: 1fr;
+      }
+
+      .controls {
+        position: static;
+      }
+
+      .summary-grid,
+      .metric-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 760px) {
+      body {
+        padding: 16px;
+      }
+
+      .summary-grid,
+      .metric-strip,
+      .step-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .slider-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="hero">
+      <div class="panel hero-copy">
+        <div class="eyebrow">Interactive Reward Anatomy</div>
+        <h1>See how one early memory call inherits reward from the future.</h1>
+        <p class="lead">
+          This page mirrors the current logic in your <code>custom_rollout.py</code>:
+          each action gets a <code>q_value</code> from its descendants, compares itself
+          against sibling actions inside the same context, and then splits that
+          advantage across the chunk-steps produced by that memory call.
+        </p>
+        <div class="summary-grid">
+          <div class="summary-card">
+            <div class="summary-label">Current Demo Shape</div>
+            <div class="summary-value">2-level tree</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">Top Branch Factor</div>
+            <div class="summary-value">2</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">What Moves Reward</div>
+            <div class="summary-value">Descendant leaves</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">What Trains Policy</div>
+            <div class="summary-value">Backed-up advantage</div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel formula-panel">
+        <h2>Code Mapping</h2>
+        <div class="formula-box">
+          <strong>1. Child outcomes become q-values</strong>
+          <code>q_value(action) = average(descendant terminal rewards)</code>
+        </div>
+        <div class="formula-box">
+          <strong>2. Sibling comparison creates tree advantage</strong>
+          <code>tree_advantage = q_value - context_value</code>
+        </div>
+        <div class="formula-box">
+          <strong>3. Chunked memory calls split the same credit</strong>
+          <code>per_chunk_advantage = tree_advantage / consult_steps</code>
+        </div>
+        <div class="formula-box">
+          <strong>4. What gets logged vs. what gets optimized</strong>
+          <code>raw_reward = tree_q_value, optimizer_signal = backed_up_advantage</code>
+        </div>
+      </aside>
+    </section>
+
+    <section class="layout">
+      <aside class="panel controls">
+        <div>
+          <h2>Controls</h2>
+          <p class="muted">
+            Move the terminal rewards and consult-step counts. Click any action node
+            in the tree to inspect exactly how its reward is backed up and then split
+            into training samples.
+          </p>
+        </div>
+
+        <div class="control-group">
+          <h3 class="section-title">Presets</h3>
+          <div class="preset-row">
+            <button type="button" data-preset="balanced">Balanced</button>
+            <button type="button" data-preset="good-a">A Wins Late</button>
+            <button type="button" data-preset="good-b">B Wins Late</button>
+            <button type="button" data-preset="mixed">Mixed Futures</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <h3 class="section-title">Terminal rewards</h3>
+          <div class="slider-row">
+            <span>A1 leaf</span>
+            <input id="reward-A1" type="range" min="0" max="1" step="0.01" value="1">
+            <span id="reward-A1-value">1.00</span>
+          </div>
+          <div class="slider-row">
+            <span>A2 leaf</span>
+            <input id="reward-A2" type="range" min="0" max="1" step="0.01" value="0.8">
+            <span id="reward-A2-value">0.80</span>
+          </div>
+          <div class="slider-row">
+            <span>B1 leaf</span>
+            <input id="reward-B1" type="range" min="0" max="1" step="0.01" value="0.2">
+            <span id="reward-B1-value">0.20</span>
+          </div>
+          <div class="slider-row">
+            <span>B2 leaf</span>
+            <input id="reward-B2" type="range" min="0" max="1" step="0.01" value="0.1">
+            <span id="reward-B2-value">0.10</span>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <h3 class="section-title">Consult steps per memory call</h3>
+          <div class="step-grid">
+            <label class="field">
+              <span>A</span>
+              <input id="steps-A" type="number" min="1" max="8" step="1" value="3">
+            </label>
+            <label class="field">
+              <span>B</span>
+              <input id="steps-B" type="number" min="1" max="8" step="1" value="2">
+            </label>
+            <label class="field">
+              <span>A1</span>
+              <input id="steps-A1" type="number" min="1" max="8" step="1" value="2">
+            </label>
+            <label class="field">
+              <span>A2</span>
+              <input id="steps-A2" type="number" min="1" max="8" step="1" value="1">
+            </label>
+            <label class="field">
+              <span>B1</span>
+              <input id="steps-B1" type="number" min="1" max="8" step="1" value="2">
+            </label>
+            <label class="field">
+              <span>B2</span>
+              <input id="steps-B2" type="number" min="1" max="8" step="1" value="1">
+            </label>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <h3 class="section-title">What to look for</h3>
+          <p class="note">
+            In your code, an earlier action does not get its own immediate reward.
+            It receives the average value of what happens below it in the tree, then
+            gets compared against siblings in the same context.
+          </p>
+          <div class="pill">Selected node: <span id="selected-chip">A</span></div>
+        </div>
+      </aside>
+
+      <div class="main-column">
+        <section class="panel visual">
+          <div class="visual-header">
+            <div>
+              <h2>Reward Flow Tree</h2>
+              <p>
+                This is a simplified version of your current reward logic: the top
+                context has two sibling memory-call branches, and each of those opens
+                one more context below it. The leaves are terminal downstream outcomes.
+              </p>
+            </div>
+            <div class="legend">
+              <span class="legend-chip"><span class="dot good"></span> higher value</span>
+              <span class="legend-chip"><span class="dot bad"></span> lower value</span>
+              <span class="legend-chip"><span class="dot accent"></span> selected action</span>
+              <span class="legend-chip"><span class="dot neutral"></span> context average</span>
+            </div>
+          </div>
+          <svg id="tree-svg" viewBox="0 0 1120 640" role="img" aria-label="Interactive reward flow tree"></svg>
+        </section>
+
+        <section class="inspector-samples">
+          <section class="panel inspector">
+            <h2>Selected Action Breakdown</h2>
+            <div class="highlight" id="selected-summary"></div>
+            <div class="metric-strip">
+              <div class="metric">
+                <span class="label">q_value</span>
+                <span class="value" id="metric-q">0.00</span>
+              </div>
+              <div class="metric">
+                <span class="label">context_value</span>
+                <span class="value" id="metric-context">0.00</span>
+              </div>
+              <div class="metric">
+                <span class="label">tree_advantage</span>
+                <span class="value" id="metric-adv">0.00</span>
+              </div>
+              <div class="metric">
+                <span class="label">per_chunk_adv</span>
+                <span class="value" id="metric-chunk">0.00</span>
+              </div>
+            </div>
+            <div class="formula-list" id="formula-list"></div>
+          </section>
+
+          <section class="panel samples">
+            <h2>Samples Produced For This Action</h2>
+            <p class="muted">
+              In the current code, every chunk-step sample under the same memory call
+              carries the same <code>q_value</code> as raw reward, while the
+              train-time advantage is <code>tree_advantage / consult_steps</code>.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>chunk-step</th>
+                  <th>raw_reward</th>
+                  <th>tree_advantage</th>
+                  <th>backed_up_advantage</th>
+                </tr>
+              </thead>
+              <tbody id="samples-body"></tbody>
+            </table>
+          </section>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const actionNodes = {
+      A: { label: "A", parentContext: "C0", childContext: "CA" },
+      B: { label: "B", parentContext: "C0", childContext: "CB" },
+      A1: { label: "A1", parentContext: "CA", childContext: null },
+      A2: { label: "A2", parentContext: "CA", childContext: null },
+      B1: { label: "B1", parentContext: "CB", childContext: null },
+      B2: { label: "B2", parentContext: "CB", childContext: null }
+    };
+
+    const contextChildren = {
+      C0: ["A", "B"],
+      CA: ["A1", "A2"],
+      CB: ["B1", "B2"]
+    };
+
+    const descendants = {
+      A: ["A1", "A2"],
+      B: ["B1", "B2"],
+      A1: ["A1"],
+      A2: ["A2"],
+      B1: ["B1"],
+      B2: ["B2"]
+    };
+
+    const state = {
+      selected: "A",
+      rewards: {
+        A1: 1.0,
+        A2: 0.8,
+        B1: 0.2,
+        B2: 0.1
+      },
+      steps: {
+        A: 3,
+        B: 2,
+        A1: 2,
+        A2: 1,
+        B1: 2,
+        B2: 1
+      }
+    };
+
+    const positions = {
+      C0: { x: 560, y: 72, type: "context" },
+      A: { x: 320, y: 198, type: "action" },
+      B: { x: 800, y: 198, type: "action" },
+      CA: { x: 320, y: 352, type: "context" },
+      CB: { x: 800, y: 352, type: "context" },
+      A1: { x: 180, y: 512, type: "action" },
+      A2: { x: 460, y: 512, type: "action" },
+      B1: { x: 660, y: 512, type: "action" },
+      B2: { x: 940, y: 512, type: "action" }
+    };
+
+    const svg = document.getElementById("tree-svg");
+    const selectedChip = document.getElementById("selected-chip");
+    const samplesBody = document.getElementById("samples-body");
+    const selectedSummary = document.getElementById("selected-summary");
+    const formulaList = document.getElementById("formula-list");
+    const metricQ = document.getElementById("metric-q");
+    const metricContext = document.getElementById("metric-context");
+    const metricAdv = document.getElementById("metric-adv");
+    const metricChunk = document.getElementById("metric-chunk");
+
+    function mean(values) {
+      if (!values.length) return 0;
+      return values.reduce((sum, value) => sum + value, 0) / values.length;
+    }
+
+    function clampSteps(value) {
+      const numeric = Number(value);
+      if (!Number.isFinite(numeric)) return 1;
+      return Math.max(1, Math.min(8, Math.round(numeric)));
+    }
+
+    function format(value) {
+      const rounded = Number(value.toFixed(3));
+      return rounded.toFixed(3);
+    }
+
+    function signed(value) {
+      const rounded = Number(value.toFixed(3));
+      if (rounded > 0) return `+${rounded.toFixed(3)}`;
+      return rounded.toFixed(3);
+    }
+
+    function colorForValue(value) {
+      const t = Math.max(-1, Math.min(1, value));
+      if (t >= 0) {
+        const mix = 0.28 + t * 0.52;
+        return `rgba(42, 143, 97, ${mix.toFixed(3)})`;
+      }
+      const mix = 0.28 + Math.abs(t) * 0.52;
+      return `rgba(195, 71, 71, ${mix.toFixed(3)})`;
+    }
+
+    function computeTree() {
+      const q = {
+        A1: state.rewards.A1,
+        A2: state.rewards.A2,
+        B1: state.rewards.B1,
+        B2: state.rewards.B2
+      };
+
+      const contextValue = {
+        CA: mean([q.A1, q.A2]),
+        CB: mean([q.B1, q.B2])
+      };
+
+      q.A = contextValue.CA;
+      q.B = contextValue.CB;
+      contextValue.C0 = mean([q.A, q.B]);
+
+      const advantage = {
+        A: q.A - contextValue.C0,
+        B: q.B - contextValue.C0,
+        A1: q.A1 - contextValue.CA,
+        A2: q.A2 - contextValue.CA,
+        B1: q.B1 - contextValue.CB,
+        B2: q.B2 - contextValue.CB
+      };
+
+      const perChunkAdvantage = {};
+      for (const key of Object.keys(actionNodes)) {
+        perChunkAdvantage[key] = advantage[key] / state.steps[key];
+      }
+
+      return { q, contextValue, advantage, perChunkAdvantage };
+    }
+
+    function line(x1, y1, x2, y2) {
+      return `
+        <path
+          d="M ${x1} ${y1} C ${x1} ${(y1 + y2) / 2}, ${x2} ${(y1 + y2) / 2}, ${x2} ${y2}"
+          fill="none"
+          stroke="rgba(47, 38, 29, 0.18)"
+          stroke-width="3"
+          stroke-linecap="round"
+        />
+      `;
+    }
+
+    function renderContextNode(id, label, value, x, y) {
+      const width = 184;
+      const height = 86;
+      const left = x - width / 2;
+      const top = y - height / 2;
+      return `
+        <g>
+          <rect
+            x="${left}"
+            y="${top}"
+            width="${width}"
+            height="${height}"
+            rx="20"
+            fill="rgba(255, 252, 247, 0.96)"
+            stroke="rgba(47, 38, 29, 0.12)"
+            stroke-width="2"
+          />
+          <text x="${x}" y="${top + 28}" text-anchor="middle" font-size="13" fill="#6f6253" font-weight="700">
+            ${label}
+          </text>
+          <text x="${x}" y="${top + 58}" text-anchor="middle" font-size="22" fill="#2f261d" font-weight="800">
+            avg = ${format(value)}
+          </text>
+        </g>
+      `;
+    }
+
+    function renderActionNode(id, tree, x, y) {
+      const selected = state.selected === id;
+      const width = 206;
+      const height = 110;
+      const left = x - width / 2;
+      const top = y - height / 2;
+      const fill = selected ? "rgba(15, 109, 120, 0.14)" : "rgba(255, 252, 247, 0.96)";
+      const stroke = selected ? "rgba(15, 109, 120, 0.85)" : "rgba(47, 38, 29, 0.12)";
+      const shadow = selected ? "0 18px 30px rgba(15, 109, 120, 0.18)" : "0 10px 20px rgba(47, 38, 29, 0.08)";
+      const qValue = tree.q[id];
+      const adv = tree.advantage[id];
+      const steps = state.steps[id];
+      const badgeFill = colorForValue(adv);
+      return `
+        <g class="action-node" data-action="${id}" style="cursor:pointer">
+          <rect
+            x="${left}"
+            y="${top}"
+            width="${width}"
+            height="${height}"
+            rx="22"
+            fill="${fill}"
+            stroke="${stroke}"
+            stroke-width="${selected ? 3 : 2}"
+            style="filter: drop-shadow(${shadow}); transition: all 200ms ease;"
+          />
+          <text x="${left + 18}" y="${top + 26}" font-size="14" fill="#6f6253" font-weight="700">
+            Memory call ${id}
+          </text>
+          <text x="${left + 18}" y="${top + 52}" font-size="18" fill="#2f261d" font-weight="800">
+            q = ${format(qValue)}
+          </text>
+          <text x="${left + 18}" y="${top + 78}" font-size="14" fill="#6f6253" font-weight="700">
+            steps = ${steps}
+          </text>
+          <rect
+            x="${left + 122}"
+            y="${top + 62}"
+            width="66"
+            height="26"
+            rx="13"
+            fill="${badgeFill}"
+          />
+          <text x="${left + 155}" y="${top + 80}" text-anchor="middle" font-size="12" fill="#ffffff" font-weight="800">
+            ${signed(adv)}
+          </text>
+        </g>
+      `;
+    }
+
+    function renderTree() {
+      const tree = computeTree();
+      const parts = [];
+
+      parts.push(`
+        <defs>
+          <linearGradient id="bgFade" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stop-color="rgba(255,255,255,0.88)"></stop>
+            <stop offset="100%" stop-color="rgba(255,255,255,0.48)"></stop>
+          </linearGradient>
+        </defs>
+      `);
+
+      parts.push(`
+        <rect x="16" y="16" width="1088" height="608" rx="28" fill="url(#bgFade)"></rect>
+      `);
+
+      parts.push(line(560, 114, 320, 144));
+      parts.push(line(560, 114, 800, 144));
+      parts.push(line(320, 252, 320, 308));
+      parts.push(line(800, 252, 800, 308));
+      parts.push(line(320, 396, 180, 458));
+      parts.push(line(320, 396, 460, 458));
+      parts.push(line(800, 396, 660, 458));
+      parts.push(line(800, 396, 940, 458));
+
+      parts.push(renderContextNode("C0", "Root context C0", tree.contextValue.C0, 560, 72));
+      parts.push(renderActionNode("A", tree, 320, 198));
+      parts.push(renderActionNode("B", tree, 800, 198));
+      parts.push(renderContextNode("CA", "Context under A", tree.contextValue.CA, 320, 352));
+      parts.push(renderContextNode("CB", "Context under B", tree.contextValue.CB, 800, 352));
+      parts.push(renderActionNode("A1", tree, 180, 512));
+      parts.push(renderActionNode("A2", tree, 460, 512));
+      parts.push(renderActionNode("B1", tree, 660, 512));
+      parts.push(renderActionNode("B2", tree, 940, 512));
+
+      parts.push(`
+        <text x="560" y="610" text-anchor="middle" font-size="13" fill="#6f6253" font-weight="700">
+          Click any action node to inspect how its descendants determine q_value and how advantage is split across chunk-steps.
+        </text>
+      `);
+
+      svg.innerHTML = parts.join("");
+      svg.querySelectorAll(".action-node").forEach((node) => {
+        node.addEventListener("click", () => {
+          state.selected = node.dataset.action;
+          update();
+        });
+      });
+    }
+
+    function renderInspector() {
+      const tree = computeTree();
+      const id = state.selected;
+      const qValue = tree.q[id];
+      const contextId = actionNodes[id].parentContext;
+      const contextValue = tree.contextValue[contextId];
+      const adv = tree.advantage[id];
+      const chunkAdv = tree.perChunkAdvantage[id];
+      const steps = state.steps[id];
+      const leaves = descendants[id];
+      const leafText = leaves.map((leaf) => `${leaf}:${format(tree.q[leaf])}`).join(", ");
+      const siblingIds = contextChildren[contextId];
+      const siblingText = siblingIds.map((sibling) => `${sibling}:${format(tree.q[sibling])}`).join(", ");
+
+      selectedChip.textContent = id;
+      metricQ.textContent = format(qValue);
+      metricContext.textContent = format(contextValue);
+      metricAdv.textContent = signed(adv);
+      metricChunk.textContent = signed(chunkAdv);
+
+      selectedSummary.innerHTML = `
+        <strong>Action ${id}</strong>
+        This action belongs to context <code>${contextId}</code>. Its <code>q_value</code>
+        is built from these descendant terminal outcomes: <code>${leafText}</code>. Then it
+        is compared against sibling actions in the same context:
+        <code>${siblingText}</code>.
+      `;
+
+      const lines = [];
+      if (leaves.length === 1) {
+        lines.push(`
+          <div class="formula-line">
+            <strong>q_value(${id})</strong> = terminal reward of ${id}
+            = <code>${format(tree.q[id])}</code>
+          </div>
+        `);
+      } else {
+        lines.push(`
+          <div class="formula-line">
+            <strong>q_value(${id})</strong> = average(${leaves.map((leaf) => `q(${leaf})`).join(", ")})
+            = average(${leaves.map((leaf) => format(tree.q[leaf])).join(", ")})
+            = <code>${format(qValue)}</code>
+          </div>
+        `);
+      }
+
+      lines.push(`
+        <div class="formula-line">
+          <strong>context_value(${contextId})</strong> = average(${siblingIds.map((sibling) => `q(${sibling})`).join(", ")})
+          = average(${siblingIds.map((sibling) => format(tree.q[sibling])).join(", ")})
+          = <code>${format(contextValue)}</code>
+        </div>
+      `);
+
+      lines.push(`
+        <div class="formula-line">
+          <strong>tree_advantage(${id})</strong> = q_value(${id}) - context_value(${contextId})
+          = ${format(qValue)} - ${format(contextValue)}
+          = <code>${signed(adv)}</code>
+        </div>
+      `);
+
+      lines.push(`
+        <div class="formula-line">
+          <strong>per_chunk_advantage(${id})</strong> = tree_advantage(${id}) / consult_steps(${id})
+          = ${signed(adv)} / ${steps}
+          = <code>${signed(chunkAdv)}</code>
+        </div>
+      `);
+
+      lines.push(`
+        <div class="formula-line">
+          <strong>What your trainer receives</strong><br>
+          raw_reward = <code>${format(qValue)}</code><br>
+          backed_up_advantage = <code>${signed(chunkAdv)}</code> for each chunk-step row
+        </div>
+      `);
+
+      formulaList.innerHTML = lines.join("");
+    }
+
+    function renderSamples() {
+      const tree = computeTree();
+      const id = state.selected;
+      const qValue = tree.q[id];
+      const adv = tree.advantage[id];
+      const chunkAdv = tree.perChunkAdvantage[id];
+      const steps = state.steps[id];
+
+      const rows = [];
+      for (let step = 1; step <= steps; step += 1) {
+        rows.push(`
+          <tr>
+            <td>${id} / chunk-step ${step}</td>
+            <td>${format(qValue)}</td>
+            <td>${signed(adv)}</td>
+            <td>${signed(chunkAdv)}</td>
+          </tr>
+        `);
+      }
+      samplesBody.innerHTML = rows.join("");
+    }
+
+    function updateSliderLabel(id, value) {
+      document.getElementById(`${id}-value`).textContent = Number(value).toFixed(2);
+    }
+
+    function applyPreset(name) {
+      const presets = {
+        balanced: {
+          rewards: { A1: 1.0, A2: 0.8, B1: 0.2, B2: 0.1 },
+          steps: { A: 3, B: 2, A1: 2, A2: 1, B1: 2, B2: 1 },
+          selected: "A"
+        },
+        "good-a": {
+          rewards: { A1: 1.0, A2: 0.9, B1: 0.1, B2: 0.0 },
+          steps: { A: 4, B: 2, A1: 3, A2: 2, B1: 1, B2: 1 },
+          selected: "A"
+        },
+        "good-b": {
+          rewards: { A1: 0.1, A2: 0.0, B1: 0.9, B2: 1.0 },
+          steps: { A: 2, B: 4, A1: 1, A2: 1, B1: 2, B2: 3 },
+          selected: "B"
+        },
+        mixed: {
+          rewards: { A1: 1.0, A2: 0.2, B1: 0.8, B2: 0.4 },
+          steps: { A: 5, B: 2, A1: 2, A2: 2, B1: 3, B2: 1 },
+          selected: "A1"
+        }
+      };
+
+      const preset = presets[name];
+      if (!preset) return;
+      state.selected = preset.selected;
+      Object.assign(state.rewards, preset.rewards);
+      Object.assign(state.steps, preset.steps);
+
+      for (const key of Object.keys(state.rewards)) {
+        const input = document.getElementById(`reward-${key}`);
+        input.value = state.rewards[key];
+        updateSliderLabel(`reward-${key}`, state.rewards[key]);
+      }
+
+      for (const key of Object.keys(state.steps)) {
+        document.getElementById(`steps-${key}`).value = state.steps[key];
+      }
+
+      update();
+    }
+
+    function bindInputs() {
+      for (const key of Object.keys(state.rewards)) {
+        const input = document.getElementById(`reward-${key}`);
+        updateSliderLabel(`reward-${key}`, input.value);
+        input.addEventListener("input", () => {
+          state.rewards[key] = Number(input.value);
+          updateSliderLabel(`reward-${key}`, input.value);
+          update();
+        });
+      }
+
+      for (const key of Object.keys(state.steps)) {
+        const input = document.getElementById(`steps-${key}`);
+        input.addEventListener("input", () => {
+          state.steps[key] = clampSteps(input.value);
+          input.value = state.steps[key];
+          update();
+        });
+      }
+
+      document.querySelectorAll("[data-preset]").forEach((button) => {
+        button.addEventListener("click", () => applyPreset(button.dataset.preset));
+      });
+    }
+
+    function update() {
+      renderTree();
+      renderInspector();
+      renderSamples();
+    }
+
+    bindInputs();
+    update();
+  </script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+# Python build/cache artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local experiment outputs
+/aggagent*/
+/Qwen*/
+/aggregate/output/
+/mem_d
+
+# Archives and generated bundles
+*.tar
+*.tar.gz
+*.tgz
+*.gz
+*.zip
+*.7z
+*.rar
+
+# Data, model, and database artifacts
+*.json
+*.jsonl
+*.csv
+*.tsv
+*.parquet
+*.arrow
+*.pkl
+*.pickle
+*.npy
+*.npz
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+*.h5
+*.hdf5
+*.sqlite
+*.sqlite3
+*.db
+
+# Common local run directories
+/data/
+/datasets/
+/outputs/
+/results/
+/runs/
+/checkpoints/
+/wandb/
