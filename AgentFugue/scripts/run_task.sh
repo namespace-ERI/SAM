@@ -66,7 +66,6 @@ case "${MODEL_FAMILY,,}" in
     ;;
 esac
 
-DEFAULT_RAG_API_KEY="${DEFAULT_RAG_API_KEY:-}"
 
 default_reasoning_model() {
   if [[ -n "${REASONING_MODEL:-}" ]]; then
@@ -175,6 +174,9 @@ has_extra_arg() {
 }
 
 require_deepseek_model_and_url() {
+  if has_extra_arg "-h" || has_extra_arg "--help"; then
+    return 0
+  fi
   local families=",${MODEL_FAMILY,,},"
   if [[ "$MULTI_AGENT_SETTING" == "fugue_agent" && -n "${AGENT_FAMILIES:-}" ]]; then
     families=",${AGENT_FAMILIES,,},"
@@ -264,14 +266,11 @@ default_version() {
 
   if [[ "$MULTI_AGENT_SETTING" == "fugue_agent" ]]; then
     local agents="${FUGUE_NUM_AGENTS:-${NUM_AGENTS:-${NUM_SUBAGENTS:-3}}}"
-    case "${DATASET,,}" in
-      hle) echo "multi_${agents}agent_with_mem_v2_hle_eval500" ;;
-      *) echo "multi_${agents}agent_with_mem_v2_${DATASET,,}" ;;
-    esac
+    echo "agentfugue_${DATASET,,}_${agents}agent_memory"
     return
   fi
 
-  echo "${MULTI_AGENT_SETTING}_3sub_${MODEL_FAMILY,,}_${DATASET,,}"
+  echo "agentfugue_${MULTI_AGENT_SETTING}_${MODEL_FAMILY,,}_${DATASET,,}"
 }
 
 require_deepseek_model_and_url
@@ -381,8 +380,8 @@ case "${DATASET,,}" in
       --results_dir "${RESULTS_DIR:-$SAM_ROOT/data/BrowseComp/results}" \
       --logs_base_dir "${LOGS_BASE_DIR:-$SAM_ROOT/data/BrowseComp/logs}" \
       --visit_max_content_tokens "${VISIT_MAX_CONTENT_TOKENS:-95000}" \
-      --search_api_key "${SEARCH_API_KEY:-${SERPER_API_KEY:-$DEFAULT_RAG_API_KEY}}" \
-      --jina_api_key "${JINA_API_KEY:-$DEFAULT_RAG_API_KEY}" \
+      --search_api_key "${SEARCH_API_KEY:-${SERPER_API_KEY:-}}" \
+      --jina_api_key "${JINA_API_KEY:-}" \
       --question_workers "${QUESTION_WORKERS:-4}" \
       "${EXTRA_ARGS[@]}"
     ;;
@@ -395,8 +394,8 @@ case "${DATASET,,}" in
       --results_dir "${RESULTS_DIR:-$SAM_ROOT/data/BrowseCompZH/results}" \
       --logs_base_dir "${LOGS_BASE_DIR:-$SAM_ROOT/data/BrowseCompZH/logs}" \
       --visit_max_content_tokens "${VISIT_MAX_CONTENT_TOKENS:-95000}" \
-      --search_api_key "${SEARCH_API_KEY:-${SERPER_API_KEY:-$DEFAULT_RAG_API_KEY}}" \
-      --jina_api_key "${JINA_API_KEY:-$DEFAULT_RAG_API_KEY}" \
+      --search_api_key "${SEARCH_API_KEY:-${SERPER_API_KEY:-}}" \
+      --jina_api_key "${JINA_API_KEY:-}" \
       --question_workers "${QUESTION_WORKERS:-4}" \
       "${EXTRA_ARGS[@]}"
     ;;
@@ -409,8 +408,8 @@ case "${DATASET,,}" in
       --results_dir "${RESULTS_DIR:-$SAM_ROOT/data/WideSearch/results}" \
       --logs_base_dir "${LOGS_BASE_DIR:-$SAM_ROOT/data/WideSearch/logs}" \
       --visit_max_content_tokens "${VISIT_MAX_CONTENT_TOKENS:-95000}" \
-      --search_api_key "${SEARCH_API_KEY:-${SERPER_API_KEY:-$DEFAULT_RAG_API_KEY}}" \
-      --jina_api_key "${JINA_API_KEY:-$DEFAULT_RAG_API_KEY}" \
+      --search_api_key "${SEARCH_API_KEY:-${SERPER_API_KEY:-}}" \
+      --jina_api_key "${JINA_API_KEY:-}" \
       --question_workers "${QUESTION_WORKERS:-4}" \
       "${EXTRA_ARGS[@]}"
     ;;
@@ -423,9 +422,9 @@ case "${DATASET,,}" in
       --results_dir "${RESULTS_DIR:-$SAM_ROOT/data/HLE/results}" \
       --logs_base_dir "${LOGS_BASE_DIR:-$SAM_ROOT/data/HLE/logs}" \
       --visit_max_content_tokens "${VISIT_MAX_CONTENT_TOKENS:-95000}" \
-      --search_api_key "${SEARCH_API_KEY:-${SERPER_API_KEY:-$DEFAULT_RAG_API_KEY}}" \
-      --scholar_api_key "${SCHOLAR_API_KEY:-${SERPER_KEY_ID:-$DEFAULT_RAG_API_KEY}}" \
-      --jina_api_key "${JINA_API_KEY:-$DEFAULT_RAG_API_KEY}" \
+      --search_api_key "${SEARCH_API_KEY:-${SERPER_API_KEY:-}}" \
+      --scholar_api_key "${SCHOLAR_API_KEY:-${SERPER_API_KEY:-${SERPER_KEY_ID:-}}}" \
+      --jina_api_key "${JINA_API_KEY:-}" \
       --question_workers "${QUESTION_WORKERS:-4}" \
       "${EXTRA_ARGS[@]}"
     ;;

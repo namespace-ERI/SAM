@@ -1,8 +1,8 @@
 """
-GoogleScholarTool - Google Scholar search via the rag.ac.cn SERP proxy.
+GoogleScholarTool - Google Scholar search via the official Serper API.
 
 Behavioral notes:
-- Uses `http://api2.rag.ac.cn/serp_search_v1` with `search_type=scholar`.
+- Uses `https://google.serper.dev/scholar` directly.
 - Keeps the Gizmo tool schema: name is `google_scholar`, argument is `query`.
 - Accepts one or more queries and returns a readable text summary for each.
 """
@@ -12,7 +12,17 @@ import os
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-import requests
+try:
+    import requests
+except ImportError:  # pragma: no cover - minimal test environment fallback
+    class _RequestsUnavailable:
+        class RequestException(Exception):
+            pass
+
+        def post(self, *args, **kwargs):
+            raise ImportError("Install `requests` to use GoogleScholarTool.")
+
+    requests = _RequestsUnavailable()
 
 from Gizmo.tools.base_tool import BaseTool
 
@@ -38,7 +48,7 @@ _GOOGLE_SCHOLAR_DESCRIPTION = (
     "publications. Accepts multiple queries."
 )
 
-_SCHOLAR_URL = "http://api2.rag.ac.cn/serp_search_v1"
+_SERPER_SCHOLAR_URL = "https://google.serper.dev/scholar"
 _DEFAULT_MAX_RETRIES = 5
 
 
@@ -51,13 +61,15 @@ class _ScholarRequestError(Exception):
 
 
 class GoogleScholarTool(BaseTool):
-    """Google Scholar tool backed by the rag.ac.cn SERP proxy."""
+    """Google Scholar tool backed by the official Serper API."""
 
     def __init__(
         self,
         api_key: str | None = None,
         *,
+        endpoint_url: str = _SERPER_SCHOLAR_URL,
         max_retries: int = _DEFAULT_MAX_RETRIES,
+        max_results: int = 10,
         max_workers: int = 3,
     ):
         super().__init__(
@@ -65,8 +77,10 @@ class GoogleScholarTool(BaseTool):
             description=_GOOGLE_SCHOLAR_DESCRIPTION,
             parameters=_GOOGLE_SCHOLAR_PARAMETERS,
         )
-        self.api_key = api_key or os.environ.get("SERPER_KEY_ID")
+        self.api_key = api_key or os.environ.get("SERPER_API_KEY") or os.environ.get("SERPER_KEY_ID")
+        self.endpoint_url = endpoint_url
         self.max_retries = max(1, int(max_retries))
+        self.max_results = max(1, int(max_results))
         self.max_workers = max(1, int(max_workers))
 
     @staticmethod
@@ -79,11 +93,9 @@ class GoogleScholarTool(BaseTool):
 
     def _build_payload(self, query: str) -> dict:
         payload = {
-            "query": query,
+            "q": query,
+            "num": self.max_results,
             "page": 1,
-            "use_cache": True,
-            "token": self.api_key or "",
-            "search_type": "scholar",
         }
         if self._is_chinese(query):
             payload.update({"location": "China", "gl": "cn", "hl": "zh-cn"})
@@ -92,7 +104,7 @@ class GoogleScholarTool(BaseTool):
         return payload
 
     def _request_results(self, query: str) -> dict:
-        headers = {"Content-Type": "application/json"}
+        headers = {"Content-Type": "application/json", "X-API-KEY": self.api_key or ""}
         payload = self._build_payload(query)
         last_error: Exception | None = None
 
@@ -100,7 +112,7 @@ class GoogleScholarTool(BaseTool):
             print(f"[GoogleScholar] Searching: {query} {attempt}")
             try:
                 resp = requests.post(
-                    _SCHOLAR_URL,
+                    self.endpoint_url,
                     json=payload,
                     headers=headers,
                     timeout=(5, 30),
@@ -218,10 +230,10 @@ class GoogleScholarTool(BaseTool):
 
     def execute(self, query) -> str:
         if not self.api_key:
-            print("[GoogleScholarTool] Missing scholar proxy token.")
+            print("[GoogleScholarTool] Missing Serper API key.")
             return (
-                "[GoogleScholarTool] Missing scholar proxy token. "
-                "Set `SERPER_KEY_ID` or pass `api_key` explicitly."
+                "[GoogleScholarTool] Missing Serper API key. "
+                "Set `SERPER_API_KEY` or pass `api_key` explicitly."
             )
 
         try:

@@ -20,6 +20,9 @@ dependencies = [
     "tqdm",
 ]
 
+[project.scripts]
+sam-toolkit = "sam_toolkit.cli:main"
+
 [project.optional-dependencies]
 aggregation = [
     "litellm",
@@ -29,5 +32,5 @@ aggregation = [
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["Gizmo*", "SAM*", "AgentFugue*"]
+include = ["Gizmo*", "SAM*", "AgentFugue*", "sam_toolkit*"]
 exclude = ["third_party*", "SAM.data*"]

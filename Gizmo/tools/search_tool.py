@@ -1,11 +1,11 @@
 """
-SearchTool - online search tool aligned with the BrowseComp reference path.
+SearchTool - batched online search through the official Serper API.
 
 Behavioral notes:
-- Uses the rag.ac.cn SERP proxy instead of the direct Serper endpoint.
-- Keeps the existing Gizmo tool schema: name is `search`, argument is `query`.
-- Accepts one or more queries and returns the same textual result format as the
-  reference implementation.
+- Uses `https://google.serper.dev/search` directly.
+- Keeps the Gizmo tool schema: name is `search`, argument is `query`.
+- Accepts one or more queries and returns the same readable result format used
+  by the benchmark runners.
 - Repairs common malformed batched query strings produced by XML tool callers,
   such as missing brackets around `"query 1", "query 2"` fragments.
 """
@@ -14,7 +14,17 @@ import re
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-import requests
+try:
+    import requests
+except ImportError:  # pragma: no cover - minimal test environment fallback
+    class _RequestsUnavailable:
+        class RequestException(Exception):
+            pass
+
+        def post(self, *args, **kwargs):
+            raise ImportError("Install `requests` to use SearchTool.")
+
+    requests = _RequestsUnavailable()
 
 from Gizmo.tools.base_tool import BaseTool
 
@@ -41,7 +51,7 @@ _SEARCH_DESCRIPTION = (
     "query in one call."
 )
 
-_SERP_URL = "http://api2.rag.ac.cn/serp_search_v1"
+_SERPER_SEARCH_URL = "https://google.serper.dev/search"
 _MAX_SEARCH_RETRIES = 8
 
 
@@ -50,18 +60,28 @@ class _RetryableSearchError(Exception):
 
 
 class SearchTool(BaseTool):
-    """Batch Google search tool backed by the rag.ac.cn SERP proxy."""
+    """Batch Google search tool backed by the official Serper API."""
 
     _QUOTED_QUERY_DELIMITER_RE = re.compile(r"""(?<=["'])\s*,\s*(?=["'])""")
     _TRAILING_QUOTED_QUERY_DELIMITER_RE = re.compile(r"""(?<!^)(?<![\[,])["']\s*,\s*["']""")
 
-    def __init__(self, api_key: str):
+    def __init__(
+        self,
+        api_key: str,
+        *,
+        endpoint_url: str = _SERPER_SEARCH_URL,
+        max_results: int = 10,
+        max_workers: int = 5,
+    ):
         super().__init__(
             name="search",
             description=_SEARCH_DESCRIPTION,
             parameters=_SEARCH_PARAMETERS,
         )
         self.api_key = api_key
+        self.endpoint_url = endpoint_url
+        self.max_results = max(1, int(max_results))
+        self.max_workers = max(1, int(max_workers))
 
     @staticmethod
     def _is_chinese(text: str) -> bool:
@@ -73,11 +93,9 @@ class SearchTool(BaseTool):
 
     def _build_payload(self, query: str) -> dict:
         payload = {
-            "query": query,
+            "q": query,
+            "num": self.max_results,
             "page": 1,
-            "use_cache": True,
-            "token": self.api_key,
-            "search_type": "search",
         }
         if self._is_chinese(query):
             payload.update({"location": "China", "gl": "cn", "hl": "zh-cn"})
@@ -86,15 +104,15 @@ class SearchTool(BaseTool):
         return payload
 
     def _request_results(self, query: str) -> dict:
-        headers = {"Content-Type": "application/json"}
+        headers = {"Content-Type": "application/json", "X-API-KEY": self.api_key}
         payload = self._build_payload(query)
         last_error: Exception | None = None
 
         for attempt in range(1, _MAX_SEARCH_RETRIES + 1):
-            print(f"[Serper] Searching: {query} 1")
+            print(f"[Serper] Searching: {query} {attempt}")
             try:
                 resp = requests.post(
-                    _SERP_URL,
+                    self.endpoint_url,
                     json=payload,
                     headers=headers,
                     timeout=(5, 30),
@@ -102,14 +120,18 @@ class SearchTool(BaseTool):
 
                 if resp.status_code == 429 or resp.status_code >= 500:
                     raise _RetryableSearchError(f"Server Error: {resp.status_code}")
-                if resp.status_code == 422:
-                    raise ValueError(f"URL Unprocessable by Serper: {query}")
+                if resp.status_code in {401, 403}:
+                    raise PermissionError(resp.text or "Serper authentication failed")
+                if resp.status_code >= 400:
+                    raise ValueError(
+                        f"Serper request failed with HTTP {resp.status_code}: "
+                        f"{resp.text[:500]}"
+                    )
 
                 data = resp.json()
-                if data == {"error": "Invalid or expired token"}:
-                    raise _RetryableSearchError("Server error: invalid or expired token")
-                if "organic" not in data:
-                    raise _RetryableSearchError("Error, No results found for query")
+                error_message = str(data.get("error", "") or "").strip()
+                if error_message:
+                    raise ValueError(error_message)
                 return data
             except ValueError:
                 raise
@@ -129,7 +151,7 @@ class SearchTool(BaseTool):
 
     def _format_results(self, query: str, results: dict) -> str:
         web_snippets: list[str] = []
-        for idx, page in enumerate(results["organic"], 1):
+        for idx, page in enumerate(results.get("organic") or [], 1):
             date_published = (
                 "\nDate published: " + str(page["date"]) if "date" in page else ""
             )
@@ -299,13 +321,19 @@ class SearchTool(BaseTool):
         return [cls._clean_single_query_string(q) for q in queries if cls._clean_single_query_string(q)]
 
     def execute(self, query) -> str:
+        if not self.api_key:
+            return (
+                "[SearchTool] Missing Serper API key. Set `SERPER_API_KEY` "
+                "or pass `api_key` explicitly."
+            )
+
         try:
             queries = self._coerce_queries(query)
         except ValueError as exc:
             return f"[SearchTool] {exc}"
 
         results_map: dict[str, str] = {}
-        with ThreadPoolExecutor(max_workers=5) as executor:
+        with ThreadPoolExecutor(max_workers=min(self.max_workers, len(queries))) as executor:
             future_to_query = {
                 executor.submit(self._single_search, q): q for q in queries
             }

@@ -6,7 +6,9 @@ set -euo pipefail
 
 ES_VERSION="${ES_VERSION:-8.12.2}"
 CONTAINER_NAME="${CONTAINER_NAME:-es}"
-DATA_DIR="${DATA_DIR:-/share/project/yuyang/.esdata}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SAM_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+DATA_DIR="${DATA_DIR:-$SAM_ROOT/data_process/index/.esdata}"
 HTTP_PORT="${HTTP_PORT:-9200}"
 TRANSPORT_PORT="${TRANSPORT_PORT:-9300}"
 

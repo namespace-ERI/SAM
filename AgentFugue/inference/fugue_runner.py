@@ -1,10 +1,12 @@
 """
-fugue_runner.py - Evaluation runner for the fugue_agent memory-v2 ReAct team.
+fugue_runner.py - Evaluation runner for the fugue_agent page-memory ReAct team.
 
 Supports BrowseCompPlus (BCP, local corpus tools) plus BrowseComp / WideSearch /
 HLE (BC / WS / HLE, online search/visit tools). Results are written to a
 team-level JSONL plus one JSONL file per agent.
 """
+
+from __future__ import annotations
 
 import concurrent.futures
 import json
@@ -12,7 +14,7 @@ import os
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.abspath(os.path.join(CURRENT_DIR, ".."))
@@ -34,7 +36,15 @@ from dataset_runtime import (
     uses_hle_extended_tools,
 )
 from eval_resume_utils import load_jsonl, prepare_resume, resolve_log_dir
-from fugue_agent import AgentSpec, parse_agent_specs, run_multi_agent
+
+if TYPE_CHECKING:
+    from fugue_agent import AgentSpec
+
+
+def _load_fugue_impl():
+    from fugue_agent import parse_agent_specs, run_multi_agent
+
+    return parse_agent_specs, run_multi_agent
 
 
 def process_item(
@@ -48,6 +58,7 @@ def process_item(
     item_id = item.get("id", "")
     language = item.get("language")
     try:
+        _, run_multi_agent = _load_fugue_impl()
         result = run_multi_agent(
             question=question,
             answer=answer,
@@ -270,6 +281,7 @@ def _sync_agent_result_files_from_team_result(
 
 def run_evaluation(config: Configuration) -> None:
     require_memory_config(config)
+    parse_agent_specs, _ = _load_fugue_impl()
 
     dataset = normalize_dataset(config.eval_task)
     spec = get_dataset_spec(dataset)
@@ -315,7 +327,7 @@ def run_evaluation(config: Configuration) -> None:
 
     print(
         f"Running {spec['display_name']} evaluation "
-        "(Gizmo / Multi-Agent / Memory / V2)"
+        "(Gizmo / Multi-Agent / Page Memory)"
     )
     print(f"Eval Data -> {paths['eval_data_path']}")
     print(f"Logs     -> {log_dir}/")
@@ -412,6 +424,7 @@ def run_evaluation(config: Configuration) -> None:
 
 def print_configuration(config: Configuration) -> None:
     require_memory_config(config)
+    parse_agent_specs, _ = _load_fugue_impl()
 
     dataset = normalize_dataset(config.eval_task)
     spec = get_dataset_spec(dataset)
@@ -420,7 +433,7 @@ def print_configuration(config: Configuration) -> None:
     reasoning_output_max_tokens = getattr(config, "reasoning_output_max_tokens", None)
 
     print("=" * 60)
-    print("ReAct Agent Evaluation Configuration (Gizmo / Multi / Memory V2)")
+    print("ReAct Agent Evaluation Configuration (Gizmo / Multi / Page Memory)")
     print("=" * 60)
     print(f"  Task:             {dataset}")
     print(f"  Dataset:          {spec['full_name']}")

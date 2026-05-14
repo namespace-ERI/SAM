@@ -6,7 +6,7 @@ This script replays the filtered OpenSeeker trajectories, summarizes each
 
 1. Page-summary training data aligned with the existing SFT format.
 2. Final memory-augmented trajectories aligned with the memory-injected prompt
-   shape used by `run_task_with_mem_v2.py`.
+   shape used by `run_task_with_memory.py`.
 
 Differences from the earlier SFT page builder:
 - The default input is the already filtered OpenSeeker correct-trajectory JSONL.
@@ -102,7 +102,7 @@ _WINDOW_SUMMARY_USER_TEMPLATE = (
 )
 
 
-# Marker copied from SAM/inference/single_agent_react_with_mem_v2.py
+# Marker copied from SAM/inference/single_agent_react_with_memory.py
 MEMORY_SECTION_MARKER = (
     "\n\n"
     "## Exploration Memory\n"

@@ -135,19 +135,22 @@ class ConfigParser:
             dest="search_api_key",
             type=str,
             default=_env_str("SEARCH_API_KEY", _env_str("SERPER_API_KEY", "")),
-            help="Token for the online SearchTool rag.ac.cn SERP proxy.",
+            help="Serper API key for the online SearchTool.",
         )
         parser.add_argument(
             "--scholar_api_key",
             type=str,
-            default=_env_str("SCHOLAR_API_KEY", _env_str("SERPER_KEY_ID", "")),
-            help="Token for the HLE GoogleScholarTool.",
+            default=_env_str(
+                "SCHOLAR_API_KEY",
+                _env_str("SERPER_API_KEY", _env_str("SERPER_KEY_ID", "")),
+            ),
+            help="Serper API key for the HLE GoogleScholarTool.",
         )
         parser.add_argument(
             "--jina_api_key",
             type=str,
             default=_env_str("JINA_API_KEY", ""),
-            help="Token for the online VisitTool rag.ac.cn visit proxy.",
+            help="Jina Reader API key for the online VisitTool.",
         )
         parser.add_argument(
             "--jina_timeout",
@@ -285,7 +288,11 @@ class ConfigParser:
         parser.add_argument("--eval_data_path", type=str, default=_env_str("EVAL_DATA_PATH", ""))
         parser.add_argument("--results_dir", type=str, default=_env_str("RESULTS_DIR", ""))
         parser.add_argument("--logs_base_dir", type=str, default=_env_str("LOGS_BASE_DIR", ""))
-        parser.add_argument("--version", type=str, default=_env_str("VERSION", "naive_multi_agent_v1"))
+        parser.add_argument(
+            "--version",
+            type=str,
+            default=_env_str("VERSION", "agentfugue_default"),
+        )
 
         parser.add_argument("--memory_model", type=str, default=_env_str("MEMORY_MODEL", ""))
         parser.add_argument(
@@ -494,7 +501,7 @@ class Configuration:
     eval_data_path: str = ""
     results_dir: str = ""
     logs_base_dir: str = ""
-    version: str = "naive_multi_agent_v1"
+    version: str = "agentfugue_default"
 
     memory_model: str = ""
     memory_model_base_url: str = ""
@@ -546,10 +553,10 @@ class Configuration:
         if setting not in SUPPORTED_MULTI_AGENT_SETTINGS:
             supported = ", ".join(sorted(SUPPORTED_MULTI_AGENT_SETTINGS))
             raise ValueError(f"Unsupported multi_agent_setting {setting!r}; expected one of: {supported}")
-        if setting == "swarm_multi_agent" and values.get("version") == "naive_multi_agent_v1":
-            values["version"] = "swarm_multi_agent_v1"
-        if setting == "fugue_agent" and values.get("version") == "naive_multi_agent_v1":
-            values["version"] = "fugue_agent_v1"
+        if setting == "swarm_multi_agent" and values.get("version") == "agentfugue_default":
+            values["version"] = "agentfugue_swarm"
+        if setting == "fugue_agent" and values.get("version") == "agentfugue_default":
+            values["version"] = "agentfugue_memory"
         num_subagents = int(values.get("num_subagents") or DEFAULT_NUM_SUBAGENTS)
         if setting != "fugue_agent" and (num_subagents < 1 or num_subagents > 3):
             raise ValueError("num_subagents must be between 1 and 3.")

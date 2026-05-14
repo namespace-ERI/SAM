@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import shutil
 from pathlib import Path
@@ -21,14 +22,17 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--input-dir",
         type=Path,
-        default=Path("/share/project/yuyang/dataset/BrowseComp_Trajectory/kstep"),
-        help="Source kstep directory. Defaults to the BrowseComp_Trajectory kstep path.",
+        default=os.environ.get("BROWSECOMP_KSTEP_DIR"),
+        help="Source kstep directory. Defaults to BROWSECOMP_KSTEP_DIR.",
     )
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path("/share/project/yuyang/dataset/BrowseComp_Trajectory/kstep_by_row_number"),
-        help="Destination directory. Each row number will become a child folder here.",
+        default=os.environ.get("BROWSECOMP_KSTEP_BY_ROW_DIR"),
+        help=(
+            "Destination directory. Defaults to BROWSECOMP_KSTEP_BY_ROW_DIR; "
+            "each row number will become a child folder here."
+        ),
     )
     parser.add_argument(
         "--overwrite",
@@ -118,6 +122,11 @@ def copy_grouped_jsons(input_dir: Path, output_dir: Path) -> tuple[int, int, int
 
 def main() -> None:
     args = parse_args()
+
+    if args.input_dir is None:
+        raise ValueError("--input-dir or BROWSECOMP_KSTEP_DIR is required.")
+    if args.output_dir is None:
+        raise ValueError("--output-dir or BROWSECOMP_KSTEP_BY_ROW_DIR is required.")
 
     input_dir = args.input_dir.resolve()
     output_dir = args.output_dir.resolve()

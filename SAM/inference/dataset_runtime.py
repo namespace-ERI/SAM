@@ -119,15 +119,17 @@ def validate_dataset_config(config: Configuration, dataset: str) -> None:
     if is_online_dataset(dataset_name):
         if not config.search_api_key:
             raise ValueError(
-                f"{dataset_name} evaluation requires --search_api_key "
-                "(or --serper_api_key)."
+                f"{dataset_name} evaluation requires --search_api_key, "
+                "--serper_api_key, or SERPER_API_KEY."
             )
         if not config.jina_api_key:
-            raise ValueError(f"{dataset_name} evaluation requires --jina_api_key.")
+            raise ValueError(
+                f"{dataset_name} evaluation requires --jina_api_key or JINA_API_KEY."
+            )
         if uses_hle_extended_tools(dataset_name) and not config.scholar_api_key:
             raise ValueError(
-                "hle evaluation requires --scholar_api_key or the "
-                "SERPER_KEY_ID environment variable for the google_scholar tool."
+                "hle evaluation requires --scholar_api_key, SCHOLAR_API_KEY, "
+                "or SERPER_API_KEY for the google_scholar tool."
             )
         return
 

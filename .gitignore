@@ -18,7 +18,13 @@ results/
 wrong_results/
 output/
 outputs/
+cache/
+config/
 *.log
+*.sqlite3
+*.sqlite3-*
+*.djcache
+secret_key
 
 # SAM benchmark outputs
 SAM/data/**/logs/*
@@ -36,6 +42,7 @@ SAM/data_process/**/all_data/
 SAM/data_process/**/rl_data/
 SAM/training/**/outputs/
 SAM/training/**/wandb/
+SAM/scripts/config/
 
 # Large local artifacts
 SAM/data/BrowseCompPlus/corpus/

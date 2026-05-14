@@ -1,16 +1,43 @@
-# bash run_task_with_mem_v2.sh qwen bc --reasoning_model_base_url http://localhost:8001/v1 --auxiliary_model Qwen3-30B-A3B-Instruct-2507 --auxiliary_model_base_url http://172.24.77.60:8002/v1 --reasoning_output_max_tokens 51200 --context_window_tokens 131072 --context_management_tokens 65536 --page_max_tokens 131072 --memory_model Qwen3.5-9B-RL --memory_model_base_url http://172.24.77.60:8003/v1 --memory_model_api_key EMPTY --memory_prompt_max_pages 5 --version bc_single_context128k_budget64k_mem_v2_eval100_final --llm_timeout 600
-bash run_task_with_mem_v2.sh qwen bc --reasoning_model_base_url http://localhost:8001/v1 --auxiliary_model Qwen3-30B-A3B-Instruct-2507 --auxiliary_model_base_url http://172.24.77.60:8002/v1 --reasoning_output_max_tokens 51200 --context_window_tokens 131072 --context_management_tokens 32768 --page_max_tokens 131072 --memory_model Qwen3.5-9B-RL --memory_model_base_url http://172.24.77.60:8003/v1 --memory_model_api_key EMPTY --memory_prompt_max_pages 10 --version bc_single_context128k_budget32k_mem_v2_eval100_final --llm_timeout 600
+#!/usr/bin/env bash
+set -euo pipefail
 
-# Memory-v2 ablations use copied code under SAM/ablation_mem_v2.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ABLATION_RUNNER="$SCRIPT_DIR/../ablation_mem_v2/run_task_with_mem_v2.sh"
+ABLATION_RUNNER="$SCRIPT_DIR/../memory_ablation/run_task_with_memory_ablation.sh"
 
-bash "$ABLATION_RUNNER" qwen bc --reasoning_model_base_url http://localhost:8005/v1 --auxiliary_model Qwen3-30B-A3B-Instruct-2507 --auxiliary_model_base_url http://172.24.77.60:8002/v1 --reasoning_output_max_tokens 51200 --context_window_tokens 131072 --context_management_tokens 65536 --page_max_tokens 131072 --memory_model Qwen3.5-9B-RL --memory_model_base_url http://172.24.77.60:8003/v1 --memory_model_api_key EMPTY --memory_prompt_max_pages 10 --memory_ablation_mode no_memory_tool --version bc_single_context128k_budget64k_mem_v2_ablation_no_memory_tool_eval100_final --llm_timeout 600
-bash "$ABLATION_RUNNER" qwen bc --reasoning_model_base_url http://localhost:8005/v1 --auxiliary_model Qwen3-30B-A3B-Instruct-2507 --auxiliary_model_base_url http://172.24.77.60:8002/v1 --reasoning_output_max_tokens 51200 --context_window_tokens 131072 --context_management_tokens 65536 --page_max_tokens 131072 --memory_model Qwen3.5-9B-RL --memory_model_base_url http://172.24.77.60:8003/v1 --memory_model_api_key EMPTY --memory_prompt_max_pages 10 --memory_ablation_mode latest_page_summary --version bc_single_context128k_budget64k_mem_v2_ablation_latest_page_summary_eval100_final --llm_timeout 600
-bash "$ABLATION_RUNNER" qwen bc --reasoning_model_base_url http://localhost:8005/v1 --auxiliary_model Qwen3-30B-A3B-Instruct-2507 --auxiliary_model_base_url http://172.24.77.60:8002/v1 --reasoning_output_max_tokens 51200 --context_window_tokens 131072 --context_management_tokens 65536 --page_max_tokens 131072 --memory_model Qwen3.5-9B-RL --memory_model_base_url http://172.24.77.60:8003/v1 --memory_model_api_key EMPTY --memory_prompt_max_pages 10 --memory_ablation_mode random_page_summary --version bc_single_context128k_budget64k_mem_v2_ablation_random_page_summary_eval100_final --llm_timeout 600
-bash "$ABLATION_RUNNER" qwen bc --reasoning_model_base_url http://localhost:8005/v1 --auxiliary_model Qwen3-30B-A3B-Instruct-2507 --auxiliary_model_base_url http://172.24.77.60:8002/v1 --reasoning_output_max_tokens 51200 --context_window_tokens 131072 --context_management_tokens 65536 --page_max_tokens 131072 --memory_model Qwen3.5-9B-RL --memory_model_base_url http://172.24.77.60:8003/v1 --memory_model_api_key EMPTY --memory_prompt_max_pages 10 --memory_ablation_mode full_content --version bc_single_context128k_budget64k_mem_v2_ablation_full_content_eval100_final --llm_timeout 600
+print_usage() {
+  echo "Usage: $0 [none|no_memory_tool|latest_page_summary|random_page_summary|full_content] [qwen|glm|kimi|deepseek] [bcp|bc|bc_zh|ws|hle] [extra args...]" >&2
+  echo "Runs the page-memory ablation runner with one selected ablation mode." >&2
+}
 
-# ../data/BrowseComp/results/eval_results_Qwen3.5-35B-A3B_bc_single_context128k_budget64k_mem_v2_ablation_latest_page_summary_eval100_final.jsonl
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  print_usage
+  exit 0
+fi
 
-# 39
-# 37
+MODE="${1:-none}"
+if [[ $# -gt 0 ]]; then
+  shift
+fi
+
+case "$MODE" in
+  none|no_memory_tool|latest_page_summary|random_page_summary|full_content) ;;
+  *)
+    print_usage
+    exit 1
+    ;;
+esac
+
+MODEL_FAMILY="${1:-qwen}"
+if [[ $# -gt 0 ]]; then
+  shift
+fi
+
+DATASET="${1:-bc}"
+if [[ $# -gt 0 ]]; then
+  shift
+fi
+
+exec "$ABLATION_RUNNER" "$MODEL_FAMILY" "$DATASET" \
+  --memory_ablation_mode "$MODE" \
+  --version "sam_${MODEL_FAMILY,,}_${DATASET,,}_memory_ablation_${MODE}" \
+  "$@"

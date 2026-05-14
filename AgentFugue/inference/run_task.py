@@ -6,7 +6,7 @@ Supported settings:
     then meta synthesis.
   - swarm_multi_agent: meta orchestrator with create_subagent and assign_task
     tools, up to 3 dynamically created subagents, and parallel assignment.
-  - fugue_agent: memory-v2 multi-agent team with shared page memory.
+  - fugue_agent: page-memory multi-agent team with shared page memory.
 """
 
 from __future__ import annotations

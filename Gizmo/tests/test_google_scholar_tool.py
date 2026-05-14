@@ -73,7 +73,7 @@ class GoogleScholarToolTests(unittest.TestCase):
     @patch("Gizmo.tools.google_scholar_tool.requests.post")
     def test_execute_surfaces_auth_errors(self, mock_post):
         mock_post.return_value = _FakeResponse(
-            200,
+            401,
             {"error": "Invalid or expired token"},
         )
         tool = GoogleScholarTool(api_key="bad-key")

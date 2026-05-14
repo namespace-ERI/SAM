@@ -1,10 +1,4 @@
 from Gizmo.tools.base_tool import BaseTool
-from Gizmo.tools.google_scholar_tool import GoogleScholarTool
-from Gizmo.tools.python_tool import (
-    PythonTool,
-    execute_python_code,
-    execute_python_code_sync,
-)
 
 __all__ = [
     "BaseTool",
@@ -13,3 +7,24 @@ __all__ = [
     "execute_python_code",
     "execute_python_code_sync",
 ]
+
+
+def __getattr__(name: str):
+    if name == "GoogleScholarTool":
+        from Gizmo.tools.google_scholar_tool import GoogleScholarTool
+
+        return GoogleScholarTool
+    if name in {"PythonTool", "execute_python_code", "execute_python_code_sync"}:
+        from Gizmo.tools.python_tool import (
+            PythonTool,
+            execute_python_code,
+            execute_python_code_sync,
+        )
+
+        values = {
+            "PythonTool": PythonTool,
+            "execute_python_code": execute_python_code,
+            "execute_python_code_sync": execute_python_code_sync,
+        }
+        return values[name]
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

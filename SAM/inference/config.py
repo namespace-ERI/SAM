@@ -106,29 +106,32 @@ class ConfigParser:
             "--serper_api_key",
             dest="search_api_key",
             type=str,
-            default="",
-            help="Token for the online SearchTool rag.ac.cn SERP proxy.",
+            default=os.environ.get("SEARCH_API_KEY", os.environ.get("SERPER_API_KEY", "")),
+            help="Serper API key for the online SearchTool.",
         )
         self.parser.add_argument(
             "--scholar_api_key",
             type=str,
-            default=os.environ.get("SERPER_KEY_ID", ""),
+            default=os.environ.get(
+                "SCHOLAR_API_KEY",
+                os.environ.get("SERPER_API_KEY", os.environ.get("SERPER_KEY_ID", "")),
+            ),
             help=(
-                "Token for the GoogleScholarTool rag.ac.cn scholar proxy endpoint. "
-                "Defaults to the SERPER_KEY_ID environment variable."
+                "Serper API key for GoogleScholarTool. Defaults to "
+                "SCHOLAR_API_KEY, SERPER_API_KEY, then SERPER_KEY_ID."
             ),
         )
         self.parser.add_argument(
             "--jina_api_key",
             type=str,
-            default="",
-            help="Token for the online VisitTool rag.ac.cn visit proxy.",
+            default=os.environ.get("JINA_API_KEY", ""),
+            help="Jina Reader API key for the online VisitTool.",
         )
         self.parser.add_argument(
             "--jina_timeout",
             type=float,
             default=float(os.environ.get("JINA_TIMEOUT", DEFAULT_JINA_TIMEOUT)),
-            help="Read timeout in seconds for the online VisitTool Jina/rag proxy.",
+            help="Read timeout in seconds for online VisitTool Jina Reader requests.",
         )
         self.parser.add_argument(
             "--visit_max_content_tokens",
@@ -243,7 +246,7 @@ class ConfigParser:
             "--page_max_tokens",
             type=int,
             default=DEFAULT_PAGE_MAX_TOKENS,
-            help="Maximum token budget for each stored memory page in the v3 pipeline.",
+            help="Maximum token budget for each stored memory page.",
         )
         self.parser.add_argument(
             "--memory_prompt_max_pages",
@@ -313,7 +316,7 @@ class ConfigParser:
             default="",
             help="Base directory for per-run logs.",
         )
-        self.parser.add_argument("--version", type=str, default="v1")
+        self.parser.add_argument("--version", type=str, default="default")
         stream_group = self.parser.add_mutually_exclusive_group()
         stream_group.add_argument(
             "--llm_stream",
@@ -349,22 +352,22 @@ class Configuration(BaseModel):
     # Online web tools
     search_api_key: str = Field(
         default="",
-        description="Token for the online SearchTool rag.ac.cn SERP proxy.",
+        description="Serper API key for the online SearchTool.",
     )
     scholar_api_key: str = Field(
         default="",
         description=(
-            "Token for the GoogleScholarTool rag.ac.cn scholar proxy endpoint. "
-            "Falls back to SERPER_KEY_ID via CLI defaults."
+            "Serper API key for the GoogleScholarTool. Falls back to "
+            "SCHOLAR_API_KEY, SERPER_API_KEY, then SERPER_KEY_ID via CLI defaults."
         ),
     )
     jina_api_key: str = Field(
         default="",
-        description="Token for the online VisitTool rag.ac.cn visit proxy.",
+        description="Jina Reader API key for the online VisitTool.",
     )
     jina_timeout: float = Field(
         default=DEFAULT_JINA_TIMEOUT,
-        description="Read timeout in seconds for the online VisitTool Jina/rag proxy.",
+        description="Read timeout in seconds for the online VisitTool Jina Reader request.",
     )
     visit_max_content_tokens: int = Field(
         default=DEFAULT_VISIT_MAX_CONTENT_TOKENS,
@@ -467,7 +470,7 @@ class Configuration(BaseModel):
     )
     page_max_tokens: int = Field(
         default=DEFAULT_PAGE_MAX_TOKENS,
-        description="Maximum token budget for each stored memory page in the v3 pipeline.",
+        description="Maximum token budget for each stored memory page.",
     )
     memory_prompt_max_pages: Optional[int] = Field(
         default=DEFAULT_MEMORY_PROMPT_MAX_PAGES,
@@ -500,7 +503,7 @@ class Configuration(BaseModel):
     eval_data_path: str = Field(default="")
     results_dir: str = Field(default="")
     logs_base_dir: str = Field(default="")
-    version: str = Field(default="v1")
+    version: str = Field(default="default")
 
     llm_generate_cfg: Dict[str, Any] = Field(
         default_factory=lambda: {

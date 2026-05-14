@@ -1,4 +1,4 @@
-# Memory Consult RL 说明
+# Memory Consult RL Notes
 
 ## 1. 当前默认版本是什么
 
@@ -21,26 +21,26 @@
 
 ### 训练侧
 
-- `/share/project/yuyang/SAM-Toolkit/SAM/training/rl/custom_rollout.py`
+- `SAM/training/rl/custom_rollout.py`
   这里是主环境。现在真正的 rollout 逻辑在这里。
   reasoning model 现在通过原生 OpenAI Chat Completions `tools` / `tool_calls` 跑多轮工具调用。
 
-- `/share/project/yuyang/SAM-Toolkit/SAM/training/rl/reasoning_env.py`
+- `SAM/training/rl/reasoning_env.py`
   这里放了 reasoning model 用的 system prompt、OpenAI 原生 `memory` tool schema，以及 native tool-call 解析逻辑。
   你要改 reasoning prompt 或 tool schema，就改这个文件。
 
-- `/share/project/yuyang/SAM-Toolkit/SAM/training/rl/rl_train.sh`
+- `SAM/training/rl/rl_train.sh`
   训练启动脚本。默认已经切到新环境。
 
 ### 数据侧
 
-- `/share/project/yuyang/SAM-Toolkit/SAM/data_process/rl/build_reasoner_memory_rl_dataset.py`
+- `SAM/data_process/rl/build_reasoner_memory_rl_dataset.py`
   这个脚本把 `memory_augmented_trajectories.jsonl` 转成 RL 训练/验证用 JSONL。
 
 ### 保留但不再是默认主线的旧脚本
 
-- `/share/project/yuyang/SAM-Toolkit/SAM/data_process/rl/collect_consult_teacher_episodes.py`
-- `/share/project/yuyang/SAM-Toolkit/SAM/data_process/rl/build_consult_rl_dataset.py`
+- `SAM/data_process/rl/collect_consult_teacher_episodes.py`
+- `SAM/data_process/rl/build_consult_rl_dataset.py`
 
 这两个现在更适合做 warmup / bootstrap，不是默认正式 RL 入口。
 
@@ -54,7 +54,7 @@
    - `memory_pages`
 
 2. 构造一个固定 reasoning 环境：
-   - system prompt 用 `/training/rl/reasoning_env.py` 里的拷贝版 prompt
+   - system prompt 用 `SAM/training/rl/reasoning_env.py` 里的拷贝版 prompt
    - user message 里放原问题 + `Exploration Memory` 页摘要
    - `memory` 工具通过 OpenAI 原生 `tools=[...]` 注入，不再在 prompt 里手写工具说明/XML 协议
 
@@ -95,7 +95,7 @@
 
 你要改 reasoning prompt，就直接改：
 
-- `/share/project/yuyang/SAM-Toolkit/SAM/training/rl/reasoning_env.py`
+- `SAM/training/rl/reasoning_env.py`
 
 主要看：
 
@@ -109,10 +109,9 @@
 先把已有的 memory-page 数据转成 RL 数据：
 
 ```bash
-/share/project/yuyang/envs/memory/bin/python \
-  /share/project/yuyang/SAM-Toolkit/SAM/data_process/rl/build_reasoner_memory_rl_dataset.py \
-  --input-jsonl /share/project/yuyang/SAM-Toolkit/SAM/data_process/rl/outputs/openseeker_memory_pages/memory_augmented_trajectories.jsonl \
-  --output-root /share/project/yuyang/SAM-Toolkit/SAM/data_process/rl/outputs/reasoner_memory_rl_run1
+python3 SAM/data_process/rl/build_reasoner_memory_rl_dataset.py \
+  --input-jsonl SAM/data_process/rl/outputs/openseeker_memory_pages/memory_augmented_trajectories.jsonl \
+  --output-root SAM/data_process/rl/outputs/reasoner_memory_rl_run1
 ```
 
 输出：
@@ -133,8 +132,8 @@
 先设置：
 
 ```bash
-export PROMPT_DATA=/share/project/yuyang/SAM-Toolkit/SAM/data_process/rl/outputs/reasoner_memory_rl_run1/reasoner_memory_rl_train.jsonl
-export EVAL_PROMPT_DATA=/share/project/yuyang/SAM-Toolkit/SAM/data_process/rl/outputs/reasoner_memory_rl_run1/reasoner_memory_rl_eval.jsonl
+export PROMPT_DATA=SAM/data_process/rl/outputs/reasoner_memory_rl_run1/reasoner_memory_rl_train.jsonl
+export EVAL_PROMPT_DATA=SAM/data_process/rl/outputs/reasoner_memory_rl_run1/reasoner_memory_rl_eval.jsonl
 
 export CONSULT_RL_REASONER_MODEL=Qwen3-32B
 export CONSULT_RL_REASONER_BASE_URL=http://127.0.0.1:8004/v1
@@ -144,7 +143,7 @@ export CONSULT_RL_REASONER_API_KEY=EMPTY
 然后跑：
 
 ```bash
-bash /share/project/yuyang/SAM-Toolkit/SAM/training/rl/rl_train.sh
+bash SAM/training/rl/rl_train.sh
 ```
 
 ## 8. `rl_train.sh` 现在默认改了什么

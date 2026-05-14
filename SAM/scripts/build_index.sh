@@ -7,7 +7,7 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-6,7}"
 
 CORPUS_PATH="${CORPUS_PATH:-$PROJECT_ROOT/data/BrowseCompPlus/corpus}"
-MODEL_PATH="${MODEL_PATH:-/share/project/yuyang/model/Qwen/Qwen3-Embedding-8B}"
+MODEL_PATH="${MODEL_PATH:-Qwen/Qwen3-Embedding-8B}"
 INDEX_SAVE_PATH="${INDEX_SAVE_PATH:-$PROJECT_ROOT/data/BrowseCompPlus/corpus_index_qwen_8B}"
 PASSAGE_MAX_LEN="${PASSAGE_MAX_LEN:-4096}"
 BATCH_SIZE="${BATCH_SIZE:-16}"

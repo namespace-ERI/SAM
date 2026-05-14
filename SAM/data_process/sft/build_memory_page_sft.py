@@ -11,7 +11,7 @@ Pipeline
 
 2. `generate`
    Replay each normalized trajectory with the exact context-management behavior
-   from `SAM/inference/single_agent_react_with_mem_v2.py`. Whenever the context
+   from `SAM/inference/single_agent_react_with_memory.py`. Whenever the context
    budget is exceeded before an assistant turn, serialize the whole live window,
    call a strong model with the same memory-agent prompt used by
    `SAM/inference/memory_agent.py`, parse the response with the same rules, and
@@ -45,7 +45,7 @@ except ImportError:
     tiktoken = None
 
 
-# Copied verbatim from SAM/inference/single_agent_react_with_mem_v2.py
+# Copied verbatim from SAM/inference/single_agent_react_with_memory.py
 MEMORY_SECTION_MARKER = (
     "\n\n"
     "## Exploration Memory\n"
@@ -114,7 +114,7 @@ def get_encoder():
     if tiktoken is None:
         print(
             "[Warning] `tiktoken` is not installed. Falling back to a rough token estimator. "
-            "Install `tiktoken` for exact alignment with single_agent_react_with_mem_v2.py."
+            "Install `tiktoken` for exact alignment with single_agent_react_with_memory.py."
         )
         return RoughEncoder()
     return tiktoken.get_encoding("cl100k_base")
@@ -1056,7 +1056,7 @@ def generate_dataset(args: argparse.Namespace) -> Dict[str, Any]:
     if args.context_window != effective_context_window:
         print(
             "[Info] Requested context window "
-            f"{args.context_window} exceeds v2 hard cap; using {effective_context_window}."
+            f"{args.context_window} exceeds page-memory hard cap; using {effective_context_window}."
         )
 
     per_trajectory_dir = output_dir / "per_trajectory"
@@ -1394,7 +1394,7 @@ def main() -> None:
             "context_manager_alignment": {
                 "memory_section_marker": MEMORY_SECTION_MARKER,
                 "truncation_notice_tag": TRUNCATION_NOTICE_TAG,
-                "max_context_window_tokens_v2": MAX_CONTEXT_WINDOW_TOKENS,
+                "max_context_window_tokens_memory": MAX_CONTEXT_WINDOW_TOKENS,
             },
         },
     )

@@ -7,6 +7,7 @@ import argparse
 import base64
 import hashlib
 import json
+import os
 import random
 from pathlib import Path
 
@@ -70,8 +71,11 @@ def parse_args():
     p.add_argument(
         "--data-dir",
         type=str,
-        default="/share/project/yuyang/dataset/browsecomp-plus",
-        help="Directory containing browsecomp-plus-test-*.arrow (or use --hf to load from HuggingFace).",
+        default=os.environ.get("BCP_DATA_DIR", ""),
+        help=(
+            "Directory containing browsecomp-plus-test-*.arrow. "
+            "Defaults to BCP_DATA_DIR; use --hf to load from HuggingFace."
+        ),
     )
     p.add_argument(
         "--hf",
@@ -115,6 +119,8 @@ def main():
         print("Loading from HuggingFace Tevatron/browsecomp-plus (test)...")
         dataset = load_dataset("Tevatron/browsecomp-plus", split="test")
     else:
+        if not args.data_dir:
+            raise ValueError("--data-dir or BCP_DATA_DIR is required unless --hf is used.")
         data_dir = Path(args.data_dir)
         arrow_files = sorted(data_dir.glob("browsecomp-plus-test-*.arrow"))
         if not arrow_files:

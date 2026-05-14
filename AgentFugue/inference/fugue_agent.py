@@ -3,7 +3,7 @@ fugue_agent.py - Multi-agent Gizmo ReAct pipeline with overflow-triggered
 shared page memory.
 
 Each agent keeps the same per-agent behavior as
-single_agent_react_with_mem_v2.py, but all agents working on the same
+single_agent_react_with_memory.py, but all agents working on the same
 question share one thread-safe page store. Every agent injects a viewer-
 specific shared-memory summary into its first user message, and the `memory`
 tool can retrieve pages created by any agent in the team.
@@ -43,7 +43,7 @@ from multi_agent_config import Configuration
 from Gizmo.agents.base_agent import ContextManager, LLMConfig, RunState
 from memory_agent import MemoryAgent
 from memory_tool import MemoryTool
-from single_agent_react_with_mem_v2 import (
+from single_agent_react_with_memory import (
     DEFAULT_CONTEXT_WINDOW_TOKENS,
     DEFAULT_PAGE_MAX_TOKENS,
     TRUNCATION_NOTICE_TAG,
@@ -520,7 +520,7 @@ class SharedMemoryTool(MemoryTool):
             return f"[Memory] Error: {e}"
 
 
-class SharedMemoryTurnManagerV2(ContextManager):
+class SharedMemoryTurnManager(ContextManager):
     """Inject team shared memory into the first user message and flush on overflow."""
 
     def __init__(
@@ -761,7 +761,7 @@ def run_react_agent(
     log_name: str = "trajectory",
     agent_family: Optional[str] = None,
 ) -> Dict:
-    """Run one Gizmo agent with v2 overflow memory against shared pages."""
+    """Run one Gizmo agent with page-memory overflow against shared pages."""
     if corpus_searcher is None:
         raise ValueError(
             "corpus_searcher (a LocalSearchTool or SearchTool instance) is required "
@@ -900,7 +900,7 @@ def run_react_agent(
         or DEFAULT_PAGE_MAX_TOKENS
     )
 
-    context_manager = SharedMemoryTurnManagerV2(
+    context_manager = SharedMemoryTurnManager(
         shared_state=shared_state,
         local_state=local_memory_state,
         context_management_tokens=context_management_tokens,
@@ -945,7 +945,7 @@ def run_react_agent(
         system_prompt=agent.system_prompt,
         metadata={
             "format": "aggagent_openai_messages",
-            "context_strategy": "multi_mem_v2",
+            "context_strategy": "multi_memory",
             "agent_id": agent_id,
             "agent_name": agent_name,
             "agent_family": resolved_family,
@@ -1209,7 +1209,7 @@ def run_multi_agent(
 
     with ThreadPoolExecutor(
         max_workers=len(agent_specs),
-        thread_name_prefix="multi-mem-v2",
+        thread_name_prefix="multi-memory",
     ) as executor:
         futures: Dict[concurrent.futures.Future, int] = {}
         for agent_spec in agent_specs:

@@ -24,7 +24,7 @@ MULTI_AGENT_SETTING="fugue_agent"
 DATASET="bc"
 
 # Used in result filenames. Leave as a concrete string for reproducibility.
-VERSION="fugue_manual_bc_v1"
+VERSION="fugue_manual_bc"
 
 RESUME=true
 QUESTION_WORKERS=2
@@ -32,10 +32,10 @@ MAX_TIME_SECONDS=9000
 
 # ---- Online tool keys --------------------------------------------------------
 
-DEFAULT_RAG_API_KEY=""
-SEARCH_API_KEY="$DEFAULT_RAG_API_KEY"
-SCHOLAR_API_KEY="$DEFAULT_RAG_API_KEY"
-JINA_API_KEY="$DEFAULT_RAG_API_KEY"
+SERPER_API_KEY="${SERPER_API_KEY:-}"
+SCHOLAR_API_KEY="${SCHOLAR_API_KEY:-${SERPER_API_KEY:-${SERPER_KEY_ID:-}}}"
+JINA_API_KEY="${JINA_API_KEY:-}"
+SEARCH_API_KEY="${SEARCH_API_KEY:-${SERPER_API_KEY:-}}"
 
 # ---- Local BCP retrieval -----------------------------------------------------
 

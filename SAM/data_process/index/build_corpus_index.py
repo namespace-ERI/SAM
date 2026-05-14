@@ -2,16 +2,16 @@
 Build FAISS index for browsecomp-plus-corpus using Qwen3-Embedding-0.6B.
 
 Usage:
-    conda activate /share/project/yuyang/envs/memory
     python build_corpus_index.py \
-        --corpus_path /share/project/yuyang/dataset/browsecomp-plus-corpus \
-        --model_path /share/project/yuyang/model/Qwen/Qwen3-Embedding-0.6B \
-        --index_save_path /share/project/yuyang/MAS/inference/corpus_index \
+        --corpus_path SAM/data/BrowseCompPlus/corpus \
+        --model_path Qwen/Qwen3-Embedding-0.6B \
+        --index_save_path SAM/data/BrowseCompPlus/corpus_index_qwen_0_6B \
         --passage_max_len 4096 \
         --batch_size 32
 """
 import argparse
 import json
+import os
 import pickle
 from pathlib import Path
 
@@ -21,6 +21,8 @@ import torch
 from datasets import load_dataset, concatenate_datasets
 from tqdm import tqdm
 from transformers import AutoTokenizer, AutoModel
+
+SAM_ROOT = Path(__file__).resolve().parents[2]
 
 
 def last_token_pool(last_hidden_states, attention_mask):
@@ -66,17 +68,23 @@ def main():
     parser.add_argument(
         "--corpus_path",
         type=str,
-        default="/share/project/yuyang/dataset/browsecomp-plus-corpus",
+        default=os.environ.get(
+            "CORPUS_PATH",
+            str(SAM_ROOT / "data" / "BrowseCompPlus" / "corpus"),
+        ),
     )
     parser.add_argument(
         "--model_path",
         type=str,
-        default="/share/project/yuyang/model/Qwen/Qwen3-Embedding-0.6B",
+        default=os.environ.get("MODEL_PATH", "Qwen/Qwen3-Embedding-0.6B"),
     )
     parser.add_argument(
         "--index_save_path",
         type=str,
-        default="/share/project/yuyang/MAS/inference/corpus_index",
+        default=os.environ.get(
+            "INDEX_SAVE_PATH",
+            str(SAM_ROOT / "data" / "BrowseCompPlus" / "corpus_index_qwen_0_6B"),
+        ),
     )
     parser.add_argument("--passage_max_len", type=int, default=4096)
     parser.add_argument("--batch_size", type=int, default=32)

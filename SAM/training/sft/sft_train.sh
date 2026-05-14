@@ -2,15 +2,18 @@
 
 set -euo pipefail
 
-nproc_per_node=8
-gpu_ids=0,1,2,3,4,5,6,7
-swift_bin=/share/project/yuyang/envs/swift/bin/swift
-python_bin=/share/project/yuyang/envs/swift/bin/python3.12
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
+SAM_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
-model_path=/share/project/shared_models/Qwen3.5-9B
-dataset_path='/../../data_process/sft/all_data/memory_page_summary_full_messages_only_merged_rl_dedup_shuffled.jsonl'
-eval_samples=200
-output_dir=/outputs/qwen3_5_9b_full_0422
+nproc_per_node="${NPROC_PER_NODE:-8}"
+gpu_ids="${CUDA_VISIBLE_DEVICES:-0,1,2,3,4,5,6,7}"
+swift_bin="${SWIFT_BIN:-swift}"
+python_bin="${PYTHON_BIN:-python3}"
+
+model_path="${MODEL_PATH:-Qwen/Qwen3.5-9B}"
+dataset_path="${DATASET_PATH:-$SAM_ROOT/data_process/sft/all_data/memory_page_summary_full_messages_only_merged_rl_dedup_shuffled.jsonl}"
+eval_samples="${EVAL_SAMPLES:-200}"
+output_dir="${OUTPUT_DIR:-$SCRIPT_DIR/outputs/qwen3_5_9b_full}"
 
 total_samples=$(wc -l < "$dataset_path")
 if (( total_samples <= eval_samples )); then

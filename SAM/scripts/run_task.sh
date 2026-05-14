@@ -41,7 +41,6 @@ case "${MODEL_FAMILY,,}" in
     ;;
 esac
 
-DEFAULT_RAG_API_KEY="${DEFAULT_RAG_API_KEY:-}"
 
 default_reasoning_model() {
   if [[ -n "${REASONING_MODEL:-}" ]]; then
@@ -98,6 +97,9 @@ has_extra_arg() {
 }
 
 require_deepseek_model_and_url() {
+  if has_extra_arg "-h" || has_extra_arg "--help"; then
+    return 0
+  fi
   if [[ "${MODEL_FAMILY,,}" != "deepseek" ]]; then
     return 0
   fi
@@ -137,19 +139,7 @@ default_version() {
     return
   fi
 
-  case "${MODEL_FAMILY,,}:${DATASET,,}" in
-    qwen:bcp) echo "single_512_top5_qwen_gizmo_no_management_full_qwen_35B_3B" ;;
-    qwen:bc) echo "single_512_top5_qwen_gizmo_bc_eval_bc_200_256k" ;;
-    qwen:bc_zh|qwen:bc-zh|qwen:browsecomp_zh|qwen:browsecomp-zh|qwen:browsecompzh) echo "single_512_top5_qwen_gizmo_bc_zh_eval_bc_zh_200_256k" ;;
-    qwen:ws) echo "single_512_top5_qwen_gizmo_ws_eval_100_v3" ;;
-    qwen:hle) echo "single_512_top5_qwen_gizmo_hle_eval500" ;;
-    glm:hle) echo "single_512_top5_glm_gizmo_hle_eval500_base" ;;
-    kimi:hle) echo "single_512_top5_kimi_gizmo_hle_eval500_base" ;;
-    deepseek:hle) echo "single_512_top5_deepseek_gizmo_hle_eval500_base" ;;
-    glm:*) echo "single_512_top5_glm_gizmo_${DATASET,,}_base" ;;
-    kimi:*) echo "single_512_top5_kimi_gizmo_${DATASET,,}_base" ;;
-    deepseek:*) echo "single_512_top5_deepseek_gizmo_${DATASET,,}_base" ;;
-  esac
+  echo "sam_${MODEL_FAMILY,,}_${DATASET,,}_single"
 }
 
 require_deepseek_model_and_url
@@ -198,8 +188,8 @@ case "${DATASET,,}" in
       --results_dir "${RESULTS_DIR:-$PROJECT_ROOT/data/BrowseComp/results}" \
       --logs_base_dir "${LOGS_BASE_DIR:-$PROJECT_ROOT/data/BrowseComp/logs}" \
       --visit_max_content_tokens "${VISIT_MAX_CONTENT_TOKENS:-95000}" \
-      --search_api_key "${SEARCH_API_KEY:-${SERPER_API_KEY:-$DEFAULT_RAG_API_KEY}}" \
-      --jina_api_key "${JINA_API_KEY:-$DEFAULT_RAG_API_KEY}" \
+      --search_api_key "${SEARCH_API_KEY:-${SERPER_API_KEY:-}}" \
+      --jina_api_key "${JINA_API_KEY:-}" \
       --question_workers "${QUESTION_WORKERS:-4}" \
       "${EXTRA_ARGS[@]}"
     ;;
@@ -212,8 +202,8 @@ case "${DATASET,,}" in
       --results_dir "${RESULTS_DIR:-$PROJECT_ROOT/data/BrowseCompZH/results}" \
       --logs_base_dir "${LOGS_BASE_DIR:-$PROJECT_ROOT/data/BrowseCompZH/logs}" \
       --visit_max_content_tokens "${VISIT_MAX_CONTENT_TOKENS:-95000}" \
-      --search_api_key "${SEARCH_API_KEY:-${SERPER_API_KEY:-$DEFAULT_RAG_API_KEY}}" \
-      --jina_api_key "${JINA_API_KEY:-$DEFAULT_RAG_API_KEY}" \
+      --search_api_key "${SEARCH_API_KEY:-${SERPER_API_KEY:-}}" \
+      --jina_api_key "${JINA_API_KEY:-}" \
       --question_workers "${QUESTION_WORKERS:-4}" \
       "${EXTRA_ARGS[@]}"
     ;;
@@ -226,8 +216,8 @@ case "${DATASET,,}" in
       --results_dir "${RESULTS_DIR:-$PROJECT_ROOT/data/WideSearch/results}" \
       --logs_base_dir "${LOGS_BASE_DIR:-$PROJECT_ROOT/data/WideSearch/logs}" \
       --visit_max_content_tokens "${VISIT_MAX_CONTENT_TOKENS:-95000}" \
-      --search_api_key "${SEARCH_API_KEY:-${SERPER_API_KEY:-$DEFAULT_RAG_API_KEY}}" \
-      --jina_api_key "${JINA_API_KEY:-$DEFAULT_RAG_API_KEY}" \
+      --search_api_key "${SEARCH_API_KEY:-${SERPER_API_KEY:-}}" \
+      --jina_api_key "${JINA_API_KEY:-}" \
       --question_workers "${QUESTION_WORKERS:-4}" \
       "${EXTRA_ARGS[@]}"
     ;;
@@ -240,9 +230,9 @@ case "${DATASET,,}" in
       --results_dir "${RESULTS_DIR:-$PROJECT_ROOT/data/HLE/results}" \
       --logs_base_dir "${LOGS_BASE_DIR:-$PROJECT_ROOT/data/HLE/logs}" \
       --visit_max_content_tokens "${VISIT_MAX_CONTENT_TOKENS:-95000}" \
-      --search_api_key "${SEARCH_API_KEY:-${SERPER_API_KEY:-$DEFAULT_RAG_API_KEY}}" \
-      --scholar_api_key "${SCHOLAR_API_KEY:-${SERPER_KEY_ID:-$DEFAULT_RAG_API_KEY}}" \
-      --jina_api_key "${JINA_API_KEY:-$DEFAULT_RAG_API_KEY}" \
+      --search_api_key "${SEARCH_API_KEY:-${SERPER_API_KEY:-}}" \
+      --scholar_api_key "${SCHOLAR_API_KEY:-${SERPER_API_KEY:-${SERPER_KEY_ID:-}}}" \
+      --jina_api_key "${JINA_API_KEY:-}" \
       --question_workers "${QUESTION_WORKERS:-4}" \
       "${EXTRA_ARGS[@]}"
     ;;

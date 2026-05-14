@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -31,12 +32,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from datasets import Dataset
 
 
-DEFAULT_OPENRESEARCHER_DIR = Path(
-    "/share/project/yuyang/dataset/OpenResearcher/OpenResearcher___open_researcher-dataset"
-)
-DEFAULT_OPENSEEKER_DIR = Path(
-    "/share/project/yuyang/dataset/OpenSeeker/OpenSeeker___open_seeker-v1-data"
-)
+DEFAULT_OPENRESEARCHER_DIR = os.environ.get("OPENRESEARCHER_DIR")
+DEFAULT_OPENSEEKER_DIR = os.environ.get("OPENSEEKER_DIR")
 SAM_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUTPUT_DIR = SAM_ROOT / "data_process" / "rl" / "rl_data"
 DEFAULT_MAX_OPENRESEARCHER = 5000
@@ -678,6 +675,10 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
+    if args.openresearcher_dir is None:
+        raise ValueError("--openresearcher-dir or OPENRESEARCHER_DIR is required.")
+    if args.openseeker_dir is None:
+        raise ValueError("--openseeker-dir or OPENSEEKER_DIR is required.")
     ensure_dir(args.output_dir)
 
     openseeker_output = args.output_dir / "openseeker_correct_trajectories.jsonl"

@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import os
 import random
 from pathlib import Path
 
@@ -43,8 +44,8 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--input",
-        default="/share/project/yuyang/dataset/HLE/hle-test.arrow",
-        help="Path to the HLE Arrow stream file.",
+        default=os.environ.get("HLE_ARROW_PATH", ""),
+        help="Path to the HLE Arrow stream file. Defaults to HLE_ARROW_PATH.",
     )
     parser.add_argument(
         "--output",
@@ -73,6 +74,8 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
+    if not args.input:
+        raise ValueError("--input or HLE_ARROW_PATH is required.")
 
     raw_rows = load_rows(Path(args.input))
     eval_rows = [to_eval_record(row) for row in raw_rows if is_text_only(row)]

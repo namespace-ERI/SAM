@@ -1,8 +1,8 @@
 """
-VisitTool - online webpage visit tool aligned with the BrowseComp reference path.
+VisitTool - online webpage visit tool backed by Jina Reader.
 
 Behavioral notes:
-- Fetches page content through the rag.ac.cn visit proxy, not direct r.jina.ai.
+- Fetches page content from `https://r.jina.ai/<target-url>` directly.
 - Cleans the returned markdown similarly to the reference implementation.
 - Keeps the existing Gizmo tool schema: name is `visit`, arguments are `url`
   and `goal`.
@@ -12,9 +12,27 @@ import json
 import re
 import time
 
-import requests
-import tiktoken
-from openai import OpenAI
+try:
+    import requests
+except ImportError:  # pragma: no cover - minimal test environment fallback
+    class _RequestsUnavailable:
+        class RequestException(Exception):
+            pass
+
+        def get(self, *args, **kwargs):
+            raise ImportError("Install `requests` to use VisitTool.")
+
+    requests = _RequestsUnavailable()
+
+try:
+    import tiktoken
+except ImportError:  # pragma: no cover - approximate fallback for tests/help
+    tiktoken = None
+
+try:
+    from openai import OpenAI
+except ImportError:  # pragma: no cover - delayed runtime failure
+    OpenAI = None
 
 from Gizmo.prompts.tool_prompt import EXTRACTOR_PROMPT
 from Gizmo.tools.base_tool import BaseTool
@@ -42,7 +60,7 @@ _VISIT_PARAMETERS = {
 _VISIT_DESCRIPTION = "Visit webpage(s) and return the summary of the content."
 
 _MAX_CONTENT_TOKENS = 95_000
-_JINA_VISIT_URL = "http://api.rag.ac.cn/visit_pages_v1"
+_JINA_READER_BASE_URL = "https://r.jina.ai/"
 _JINA_CONNECT_TIMEOUT_SECONDS = 10.0
 _JINA_READ_TIMEOUT_SECONDS = 180.0
 _MAX_VISIT_RETRIES = 10
@@ -91,7 +109,7 @@ def _fail_response(url: str, goal: str) -> str:
 
 
 class VisitTool(BaseTool):
-    """Webpage content extraction tool backed by the rag.ac.cn visit proxy."""
+    """Webpage content extraction tool backed by Jina Reader."""
 
     def __init__(
         self,
@@ -102,6 +120,7 @@ class VisitTool(BaseTool):
         llm_max_retries: int = 3,
         max_content_tokens: int = _MAX_CONTENT_TOKENS,
         jina_timeout: float = _JINA_READ_TIMEOUT_SECONDS,
+        jina_base_url: str = _JINA_READER_BASE_URL,
     ):
         super().__init__(
             name="visit",
@@ -110,11 +129,16 @@ class VisitTool(BaseTool):
         )
         self.jina_api_key = jina_api_key
         self.llm_max_retries = llm_max_retries
-        self._llm = OpenAI(api_key=llm_api_key, base_url=llm_base_url)
+        self._llm = (
+            OpenAI(api_key=llm_api_key, base_url=llm_base_url)
+            if OpenAI is not None
+            else None
+        )
         self._llm_model = llm_model
-        self._encoding = tiktoken.get_encoding("cl100k_base")
+        self._encoding = tiktoken.get_encoding("cl100k_base") if tiktoken is not None else None
         self.max_content_tokens = max(1, int(max_content_tokens))
         self.jina_timeout = max(1.0, float(jina_timeout))
+        self.jina_base_url = jina_base_url.rstrip("/") + "/"
 
     @staticmethod
     def _retry_delay(attempt: int) -> float:
@@ -122,12 +146,16 @@ class VisitTool(BaseTool):
 
     def _truncate_tokens(self, text: str, max_tokens: int | None = None) -> str:
         max_tokens = self.max_content_tokens if max_tokens is None else max_tokens
+        if self._encoding is None:
+            return text[: max_tokens * 4]
         tokens = self._encoding.encode(text)
         if len(tokens) <= max_tokens:
             return text
         return self._encoding.decode(tokens[:max_tokens])
 
     def _count_tokens(self, text: str) -> int:
+        if self._encoding is None:
+            return max(1, len(text) // 4)
         return len(self._encoding.encode(text))
 
     @staticmethod
@@ -179,31 +207,34 @@ class VisitTool(BaseTool):
 
     def _fetch_jina(self, url: str) -> str:
         print(f"[Jina Reader] Reading: {url}")
-        payload = {"urls": [url], "token": self.jina_api_key}
-        headers = {"Content-Type": "application/json"}
+        headers = {
+            "Accept": "text/plain",
+            "X-Return-Format": "markdown",
+        }
+        if self.jina_api_key:
+            headers["Authorization"] = f"Bearer {self.jina_api_key}"
         last_error: Exception | None = None
 
         for attempt in range(1, _MAX_VISIT_RETRIES + 1):
             try:
-                resp = requests.post(
-                    _JINA_VISIT_URL,
-                    json=payload,
+                resp = requests.get(
+                    self.jina_base_url + url,
                     headers=headers,
                     timeout=(_JINA_CONNECT_TIMEOUT_SECONDS, self.jina_timeout),
                 )
 
                 if resp.status_code == 429 or resp.status_code >= 500:
                     raise _RetryableVisitError(f"Server Error: {resp.status_code}")
-                if resp.status_code == 422:
-                    raise ValueError(f"URL Unprocessable by url: {url}")
+                if resp.status_code in {401, 403}:
+                    raise PermissionError(resp.text or "Jina authentication failed")
+                if resp.status_code >= 400:
+                    raise ValueError(
+                        f"Jina Reader request failed with HTTP {resp.status_code}: "
+                        f"{resp.text[:500]}"
+                    )
 
-                data = resp.json()
-                if data == {"error": "Invalid or expired token"}:
-                    raise _RetryableVisitError("Server error: invalid or expired token")
-
-                result_url = str((data.get("urls") or [url])[0])
-                result_text = (data.get("results") or {}).get(result_url, "")
-                if not isinstance(result_text, str) or not result_text.strip():
+                result_text = resp.text or ""
+                if not result_text.strip():
                     return "[visit] Empty content."
 
                 pattern = r"\(https?:.*?\)|\[https?:.*?\]"
@@ -230,6 +261,8 @@ class VisitTool(BaseTool):
         return "[visit] Failed to read page."
 
     def _call_llm(self, messages: list) -> str:
+        if self._llm is None:
+            raise RuntimeError("Install `openai` to use VisitTool summarization.")
         content = ""
         for attempt in range(self.llm_max_retries):
             try:

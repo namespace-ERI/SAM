@@ -1,9 +1,4 @@
 #!/bin/bash
-# eval "$(/root/.local/bin/micromamba shell hook --shell bash)"
-# micromamba activate slime
-
-
-
 set -euo pipefail
 set -x
 
@@ -12,20 +7,21 @@ export PYTORCH_ALLOC_CONF=expandable_segments:True
 unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
+SAM_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 
 # -----------------------------
 # User-editable RL config
 # Edit these values directly.
 # -----------------------------
-SLIME_ROOT=/share/project/yuyang/envs/slime/slime
-MEGATRON_ROOT=/share/project/yuyang/envs/slime/Megatron-LM
+SLIME_ROOT=${SLIME_ROOT:-}
+MEGATRON_ROOT=${MEGATRON_ROOT:-}
 
 MODEL_NAME=Qwen3.5-9B
-MODEL_ROOT=/share/project/shared_models
-HF_CHECKPOINT=${MODEL_ROOT}/${MODEL_NAME}
-REF_LOAD=/share/project/yuyang/model/${MODEL_NAME}_torch_dist
+MODEL_ROOT=${MODEL_ROOT:-}
+HF_CHECKPOINT=${HF_CHECKPOINT:-${MODEL_ROOT:+${MODEL_ROOT}/${MODEL_NAME}}}
+REF_LOAD=${REF_LOAD:-${SCRIPT_DIR}/checkpoints/${MODEL_NAME}_torch_dist}
 
-RL_DATA_ROOT=/../../data_process/rl/outputs/reasoner_memory_rl_run1
+RL_DATA_ROOT=${RL_DATA_ROOT:-${SAM_ROOT}/data_process/rl/outputs/reasoner_memory_rl_run1}
 PROMPT_DATA=${RL_DATA_ROOT}/reasoner_memory_rl_train.jsonl
 EVAL_PROMPT_DATA=${RL_DATA_ROOT}/reasoner_memory_rl_eval_small50.jsonl
 EVAL_DATASET_NAME=eval
@@ -141,17 +137,17 @@ fi
 echo "HAS_NVLINK: ${HAS_NVLINK} (detected ${NVLINK_COUNT} NVLink references)"
 
 if [ ! -d "${SLIME_ROOT}" ]; then
-  echo "SLIME_ROOT does not exist: ${SLIME_ROOT}"
+  echo "SLIME_ROOT is required and must point to the slime checkout."
   exit 1
 fi
 
 if [ ! -d "${MEGATRON_ROOT}" ]; then
-  echo "MEGATRON_ROOT does not exist: ${MEGATRON_ROOT}"
+  echo "MEGATRON_ROOT is required and must point to the Megatron-LM checkout."
   exit 1
 fi
 
 if [ ! -d "${HF_CHECKPOINT}" ]; then
-  echo "HF checkpoint not found: ${HF_CHECKPOINT}"
+  echo "HF_CHECKPOINT is required and must point to the model checkpoint."
   exit 1
 fi
 

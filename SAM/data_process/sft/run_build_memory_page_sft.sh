@@ -33,7 +33,7 @@ INPUT_PATH="${INPUT_PATH:-$SAM_ROOT/data/OpenSeeker_dataset}"
 # OUTPUT_DIR="${SCRIPT_DIR}/outputs/memory_page_sft_$(date -u +%Y%m%d_%H%M%S)"
 OUTPUT_DIR="${OUTPUT_DIR:-$SCRIPT_DIR/outputs/memory_page_sft_$(date -u +%Y%m%d_%H%M%S)}"
 
-# 模拟 v2 memory flush 时使用的 context window 大小，单位是 token
+# 模拟 page-memory flush 时使用的 context window 大小，单位是 token
 # 这个值越小，越容易触发 flush，生成的 page-summary 样本通常越多
 CONTEXT_WINDOW=65536
 
