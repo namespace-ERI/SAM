@@ -3,9 +3,9 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "sam-toolkit"
-version = "0.1.0"
-description = "Unified SAM, AgentFugue, Gizmo, and AggAgent toolkit for long-horizon agents."
+name = "gizmo"
+version = "0.2.0"
+description = "Python-first agent harness for long-horizon search, memory, tools, and benchmark evaluation."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -21,7 +21,7 @@ dependencies = [
 ]
 
 [project.scripts]
-sam-toolkit = "sam_toolkit.cli:main"
+gizmo = "gizmo.cli:main"
 
 [project.optional-dependencies]
 aggregation = [
@@ -32,5 +32,5 @@ aggregation = [
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["Gizmo*", "SAM*", "AgentFugue*", "sam_toolkit*"]
+include = ["gizmo*", "gizmo_runtime*", "SAM*", "AgentFugue*"]
 exclude = ["third_party*", "SAM.data*"]

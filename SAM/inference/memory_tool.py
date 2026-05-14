@@ -12,7 +12,7 @@ import json
 import re
 from typing import Dict, List
 
-from Gizmo.tools.base_tool import BaseTool
+from gizmo_runtime.tools.base_tool import BaseTool
 
 
 _MEMORY_DESCRIPTION = (

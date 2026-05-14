@@ -328,13 +328,13 @@ def run_react_agent(
         agent_family or getattr(config, "agent_family", "qwen")
     )
 
-    from Gizmo.agents.base_agent import ContextManager, LLMConfig
-    from Gizmo.agents.deepseek_agent import DeepSeekAgent
-    from Gizmo.agents.glm_agent import GLMAgent
-    from Gizmo.agents.kimi_agent import KimiAgent
-    from Gizmo.agents.qwen_agent import QwenAgent
-    from Gizmo.tools.google_scholar_tool import GoogleScholarTool
-    from Gizmo.tools.python_tool import PythonTool
+    from gizmo_runtime.agents.base_agent import ContextManager, LLMConfig
+    from gizmo_runtime.agents.deepseek_agent import DeepSeekAgent
+    from gizmo_runtime.agents.glm_agent import GLMAgent
+    from gizmo_runtime.agents.kimi_agent import KimiAgent
+    from gizmo_runtime.agents.qwen_agent import QwenAgent
+    from gizmo_runtime.tools.google_scholar_tool import GoogleScholarTool
+    from gizmo_runtime.tools.python_tool import PythonTool
 
     class RecentKToolTurnContextManager(
         _RecentKToolTurnContextManagerMixin,

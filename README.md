@@ -1,254 +1,245 @@
-# SAM Toolkit
+# Gizmo
 
-SAM Toolkit is a runnable toolkit for long-horizon search agents, page-memory
-context management, multi-agent orchestration, and benchmark evaluation. The
-repository is organized around reusable packages and stable command-line
-entrypoints rather than one-off paper scripts.
+Gizmo is a Python-first agent harness for long-horizon search, web reading,
+context management, page memory, multi-agent benchmark runners, and evaluation.
+The public surface is the `gizmo` package. The lower-level model and tool
+adapters live under `gizmo_runtime` and are treated as implementation pieces.
 
-## What Is Included
+## Quick Start
 
-- `Gizmo`: shared agent, tool, prompt, and context-manager building blocks.
-- `SAM`: single-agent runners, page-memory runners, datasets, evaluation, and
-  training/data-processing utilities.
-- `AgentFugue`: multi-agent baselines: naive decomposition, swarm orchestration,
-  and the shared page-memory `fugue_agent`.
-- `third_party/AggAgent`: bundled aggregation dependency for multi-agent
-  trajectory outputs.
-- `sam_toolkit`: a small CLI layer for common run, eval, and environment checks.
+Install in editable mode:
+
+```bash
+python3 -m pip install -e .
+```
+
+Run one prompt from Python:
+
+```python
+from gizmo import Agent
+
+agent = Agent(
+    family="deepseek",
+    model="deepseek-v4-flash",
+    base_url="https://aigc.x-see.cn/v1",
+    api_key="...",
+    tools="web",
+)
+
+answer = agent.run("What is the latest public information about example.com?")
+print(answer)
+```
+
+Use environment variables instead:
+
+```bash
+export REASONING_MODEL=deepseek-v4-flash
+export REASONING_MODEL_BASE_URL=https://aigc.x-see.cn/v1
+export REASONING_MODEL_API_KEY=...
+export SERPER_API_KEY=...
+export JINA_API_KEY=...
+```
+
+```python
+from gizmo import Agent
+
+agent = Agent.from_env(family="deepseek", tools="web")
+print(agent.run("Find the answer and cite useful evidence."))
+```
+
+## CLI
+
+```bash
+gizmo doctor
+gizmo list
+
+gizmo chat "Search the web for the answer." \
+  --family deepseek \
+  --model deepseek-v4-flash \
+  --base-url "$REASONING_MODEL_BASE_URL" \
+  --api-key "$REASONING_MODEL_API_KEY" \
+  --tools web
+```
+
+Benchmark compatibility runners are still available behind the public CLI:
+
+```bash
+gizmo run bc --family deepseek --mode single -- \
+  --reasoning_model deepseek-v4-flash \
+  --reasoning_model_base_url "$REASONING_MODEL_BASE_URL" \
+  --reasoning_model_api_key "$REASONING_MODEL_API_KEY" \
+  --question_workers 1
+
+gizmo run bc --family deepseek --mode memory -- \
+  --memory_model deepseek-v4-flash \
+  --memory_model_base_url "$REASONING_MODEL_BASE_URL" \
+  --memory_model_api_key "$REASONING_MODEL_API_KEY"
+
+gizmo run hle --mode multi-memory -- \
+  --num_agents 2 \
+  --agent_families deepseek,deepseek \
+  --agent_models deepseek-v4-flash,deepseek-v4-flash \
+  --agent_urls "$REASONING_MODEL_BASE_URL,$REASONING_MODEL_BASE_URL" \
+  --agent_api_keys "$REASONING_MODEL_API_KEY,$REASONING_MODEL_API_KEY"
+```
+
+Score a result file:
+
+```bash
+gizmo score bc SAM/data/BrowseComp/results/eval_results.jsonl -- \
+  --judge_model deepseek-v4-flash \
+  --judge_base_url "$REASONING_MODEL_BASE_URL" \
+  --judge_api_key "$REASONING_MODEL_API_KEY"
+```
+
+Arguments after `--` are forwarded to the legacy benchmark runner or evaluator.
+
+## Public API
+
+Primary imports:
+
+```python
+from gizmo import (
+    Agent,
+    AgentConfig,
+    ContextConfig,
+    ModelConfig,
+    RunConfig,
+    TeamConfig,
+    ToolConfig,
+    list_agent_families,
+    list_run_modes,
+    run_benchmark,
+    score,
+)
+```
+
+Supported model families:
+
+- `qwen`
+- `glm`
+- `kimi`
+- `deepseek`
+- `gpt`
+- `gpt_oss`
+
+Toolsets:
+
+- `none`
+- `web`: Serper search plus Jina Reader visit
+- `python`: local persistent Python tool
+- `web-python`: web tools plus Python
+
+Context strategies:
+
+- `none`
+- `summary`: rolling summary context manager
+
+Example with dataclass configuration:
+
+```python
+from gizmo import Agent, AgentConfig, ContextConfig, ModelConfig, ToolConfig
+
+agent = Agent(
+    config=AgentConfig(
+        model=ModelConfig(
+            family="deepseek",
+            model="deepseek-v4-flash",
+            base_url="https://aigc.x-see.cn/v1",
+            api_key="...",
+            max_tokens=8192,
+        ),
+        tools=ToolConfig(toolset="web"),
+        context=ContextConfig(strategy="summary", max_input_tokens=64000),
+        max_steps=100,
+    )
+)
+```
+
+## Online Tools
+
+Gizmo uses official Serper and Jina Reader APIs for online runs:
+
+```bash
+export SERPER_API_KEY="..."
+export JINA_API_KEY="..."
+export SCHOLAR_API_KEY="$SERPER_API_KEY"
+```
+
+The implementation details are isolated in `gizmo_runtime`:
+
+- `gizmo_runtime.tools.SearchTool`: `https://google.serper.dev/search`
+- `gizmo_runtime.tools.GoogleScholarTool`: `https://google.serper.dev/scholar`
+- `gizmo_runtime.tools.VisitTool`: `https://r.jina.ai/<target-url>`
+
+The old rag proxy path is not used.
 
 ## Repository Layout
 
 ```text
-SAM-Toolkit/
-  sam_toolkit/          # `sam-toolkit` CLI
-  Gizmo/                # reusable agent and tool framework
-  SAM/
-    inference/          # single-agent and page-memory runners
-    scripts/            # shell wrappers with dataset/model defaults
-    memory_ablation/    # optional page-memory ablation runner
-    eval/               # unified benchmark scorers
-    data/               # lightweight benchmark files
-    data_process/       # index/data builders
-    training/           # SFT/RL utilities
-  AgentFugue/           # multi-agent runners and aggregation wrappers
+Gizmo/
+  gizmo/                # public Python API and CLI
+  gizmo_runtime/        # internal model, tool, prompt, and context adapters
+  SAM/                  # benchmark compatibility runners, eval, data, training
+  AgentFugue/           # multi-agent compatibility runners and aggregation wrappers
   third_party/AggAgent/ # bundled aggregation dependency
   examples/             # local env/config examples
 ```
 
-## Install
+`SAM` and `AgentFugue` remain in the repository so existing benchmark scripts,
+training/data-processing utilities, and aggregation workflows keep working.
+New user-facing code should import from `gizmo`, not from `gizmo_runtime`.
 
-Use Python 3.10 or newer. Editable install is the most convenient form during
-development. If your system Python does not include pip, create or activate a normal
-Python environment first:
+## Benchmark Data
 
-```bash
-cd SAM-Toolkit
-python3 -m pip install -e .
-```
+Dataset aliases accepted by compatibility runners:
 
-If you do not install the package, set `PYTHONPATH` before running Python files
-directly:
+| Alias | Dataset | Tool mode |
+| --- | --- | --- |
+| `bcp` | BrowseCompPlus | local FAISS/corpus search |
+| `bc` | BrowseComp | Serper + Jina Reader |
+| `bc_zh` | BrowseCompZH | Serper + Jina Reader |
+| `ws` | WideSearch | Serper + Jina Reader |
+| `hle` | Humanity's Last Exam | Serper + Google Scholar + Jina Reader |
 
-```bash
-export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
-```
-
-The shell wrappers set `PYTHONPATH` for their own subprocesses.
-
-## API Keys And Endpoints
-
-Online benchmark runs use official Serper and Jina Reader APIs:
-
-```bash
-export SERPER_API_KEY="..."      # SearchTool and, by default, GoogleScholarTool
-export JINA_API_KEY="..."        # VisitTool / Jina Reader
-export SCHOLAR_API_KEY="$SERPER_API_KEY"  # optional override for HLE scholar tool
-```
-
-Reasoning, auxiliary, embedding, and memory models use OpenAI-compatible
-endpoints. Local vLLM-style endpoints can use `EMPTY` as the key.
-
-Example DeepSeek-compatible endpoint:
-
-```bash
-export DEEPSEEK_API_KEY="..."
-export DEEPSEEK_BASE_URL="https://aigc.x-see.cn/v1"
-export REASONING_MODEL="deepseek-v4-flash"
-```
-
-See [examples/env.example](examples/env.example) for a copyable environment
-template. Do not commit real secrets.
-
-## CLI Quick Start
-
-Check the environment:
-
-```bash
-sam-toolkit doctor
-```
-
-Run a single-agent online BrowseComp job:
-
-```bash
-sam-toolkit run bc --agent-family deepseek -- \
-  --reasoning_model deepseek-v4-flash \
-  --reasoning_model_base_url "$DEEPSEEK_BASE_URL" \
-  --reasoning_model_api_key "$DEEPSEEK_API_KEY" \
-  --question_workers 1
-```
-
-Run the page-memory single-agent runner:
-
-```bash
-sam-toolkit run bc --agent-family deepseek --mode single-memory -- \
-  --reasoning_model deepseek-v4-flash \
-  --reasoning_model_base_url "$DEEPSEEK_BASE_URL" \
-  --reasoning_model_api_key "$DEEPSEEK_API_KEY" \
-  --memory_model deepseek-v4-flash \
-  --memory_model_base_url "$DEEPSEEK_BASE_URL" \
-  --memory_model_api_key "$DEEPSEEK_API_KEY" \
-  --question_workers 1
-```
-
-Run the page-memory multi-agent runner:
-
-```bash
-sam-toolkit run hle --mode multi-memory -- \
-  --num_agents 2 \
-  --agent_families deepseek,deepseek \
-  --agent_models deepseek-v4-flash,deepseek-v4-flash \
-  --agent_urls "$DEEPSEEK_BASE_URL,$DEEPSEEK_BASE_URL" \
-  --agent_api_keys "$DEEPSEEK_API_KEY,$DEEPSEEK_API_KEY" \
-  --memory_model deepseek-v4-flash \
-  --memory_model_base_url "$DEEPSEEK_BASE_URL" \
-  --memory_model_api_key "$DEEPSEEK_API_KEY" \
-  --question_workers 1
-```
-
-The CLI forwards arguments after `--` to the underlying runner.
-
-## Shell Wrappers
-
-The shell wrappers remain available for reproducible benchmark launches:
-
-```bash
-# Single-agent baselines
-bash SAM/scripts/run_task.sh qwen bc
-bash SAM/scripts/run_task_with_discardtool.sh qwen bc
-bash SAM/scripts/run_task_with_discardall.sh qwen bc
-bash SAM/scripts/run_task_with_recentk.sh qwen bc
-bash SAM/scripts/run_task_with_sum.sh qwen bc
-
-# Page-memory runners
-bash SAM/scripts/run_task_with_memory.sh qwen bc
-bash SAM/scripts/run_task_multi_with_memory.sh bc
-
-# Optional page-memory ablations
-bash SAM/scripts/ablation.sh no_memory_tool qwen bc
-
-# AgentFugue multi-agent runners
-bash AgentFugue/scripts/run_task.sh qwen bc
-MULTI_AGENT_SETTING=swarm_multi_agent bash AgentFugue/scripts/run_task.sh qwen bc
-bash AgentFugue/scripts/run_fugue_agent.sh qwen bc
-```
-
-Public entrypoints use descriptive `memory` naming and avoid historical version
-suffixes.
-
-## Datasets
-
-Dataset aliases accepted by the runners:
-
-| Alias | Dataset | Tool mode | Default eval file |
-| --- | --- | --- | --- |
-| `bcp` | BrowseCompPlus | local FAISS/corpus search | `SAM/data/BrowseCompPlus/eval_full.jsonl` |
-| `bc` | BrowseComp | Serper + Jina Reader | `SAM/data/BrowseComp/eval_bc_100.jsonl` or wrapper-specific sample |
-| `bc_zh` | BrowseCompZH | Serper + Jina Reader | `SAM/data/BrowseCompZH/eval_bc_zh_200.jsonl` |
-| `ws` | WideSearch | Serper + Jina Reader | `SAM/data/WideSearch/eval_100.jsonl` or `eval_full.jsonl` |
-| `hle` | Humanity's Last Exam | Serper + Google Scholar + Jina Reader | `SAM/data/HLE/eval_100.jsonl` |
-
-For BrowseCompPlus local retrieval, provide corpus and index paths when the
-large artifacts are not present:
+For BrowseCompPlus local retrieval, provide corpus and index paths:
 
 ```bash
 CORPUS_DATA_PATH=/path/to/browsecomp-plus-corpus \
 CORPUS_INDEX_PATH=/path/to/corpus_index_qwen_8B \
-bash SAM/scripts/run_task.sh qwen bcp
+gizmo run bcp --family qwen --mode single
 ```
 
-## Direct Python Entrypoints
+## Legacy Shell Wrappers
 
-All direct Python commands should run with the toolkit root on `PYTHONPATH`.
+These remain available for exact benchmark workflows:
 
 ```bash
-PYTHONPATH="$PWD" python3 SAM/inference/run_task.py --dataset bc --help
-PYTHONPATH="$PWD" python3 SAM/inference/run_task_with_memory.py --dataset bc --help
-PYTHONPATH="$PWD" python3 SAM/inference/run_task_multi_with_memory.py --dataset bc --help
-PYTHONPATH="$PWD" python3 AgentFugue/inference/run_task.py --dataset bc --help
+bash SAM/scripts/run_task.sh qwen bc
+bash SAM/scripts/run_task_with_memory.sh qwen bc
+bash SAM/scripts/run_task_multi_with_memory.sh bc
+bash SAM/scripts/ablation.sh no_memory_tool qwen bc
+bash AgentFugue/scripts/run_task.sh qwen bc
+bash AgentFugue/scripts/run_fugue_agent.sh qwen bc
 ```
 
-Core page-memory implementation files:
+Public entrypoints use descriptive `memory` names and avoid historical version
+suffixes.
 
-- [SAM/inference/single_agent_react_with_memory.py](SAM/inference/single_agent_react_with_memory.py)
-- [SAM/inference/multi_agent_react_with_memory.py](SAM/inference/multi_agent_react_with_memory.py)
-- [SAM/inference/MULTI_AGENT_WITH_MEMORY.md](SAM/inference/MULTI_AGENT_WITH_MEMORY.md)
-- [AgentFugue/inference/fugue_agent.py](AgentFugue/inference/fugue_agent.py)
+## Evaluation And Aggregation
 
-The copied ablation runner under
-[SAM/memory_ablation](SAM/memory_ablation)
-is intentionally separate from the main inference package so ablation-only
-behavior does not leak into normal toolkit imports.
-
-## Online Tools
-
-`Gizmo.tools.SearchTool` calls Serper directly:
-
-- endpoint: `https://google.serper.dev/search`
-- auth: `X-API-KEY: $SERPER_API_KEY`
-- payload key: `q`
-
-`Gizmo.tools.GoogleScholarTool` calls:
-
-- endpoint: `https://google.serper.dev/scholar`
-- auth: `X-API-KEY: $SCHOLAR_API_KEY` or `$SERPER_API_KEY`
-
-`Gizmo.tools.VisitTool` calls Jina Reader:
-
-- endpoint pattern: `https://r.jina.ai/<target-url>`
-- auth: `Authorization: Bearer $JINA_API_KEY`
-- return format: markdown
-
-The old rag proxy path has been removed from the toolkit code path.
-
-## Evaluation
-
-Unified QA-style evaluation:
-
-```bash
-sam-toolkit eval bc SAM/data/BrowseComp/results/eval_results.jsonl -- \
-  --judge_model deepseek-v4-flash \
-  --judge_base_url "$DEEPSEEK_BASE_URL" \
-  --judge_api_key "$DEEPSEEK_API_KEY"
-```
-
-Direct evaluator usage:
+Direct evaluator:
 
 ```bash
 python3 SAM/eval/eval.py \
   --benchmark bc \
   --input_file SAM/data/BrowseComp/results/eval_results.jsonl \
   --judge_model deepseek-v4-flash \
-  --judge_base_url "$DEEPSEEK_BASE_URL" \
-  --judge_api_key "$DEEPSEEK_API_KEY"
+  --judge_base_url "$REASONING_MODEL_BASE_URL" \
+  --judge_api_key "$REASONING_MODEL_API_KEY"
 ```
 
-WideSearch uses the table scorer through the same `eval.py` entrypoint with
-`--benchmark ws`.
-
-## Aggregation
-
-AggAgent is bundled under `third_party/AggAgent`, and the wrappers default to
-that copy:
+AggAgent is bundled under `third_party/AggAgent`:
 
 ```bash
 bash AgentFugue/aggregate/run_browsecomp_aggagent.sh --dry_run
@@ -259,19 +250,13 @@ Use `AGGAGENT_ROOT=/path/to/AggAgent` to override the bundled dependency.
 
 ## Testing
 
-Run the focused unit tests:
-
 ```bash
-python3 -m unittest discover Gizmo/tests
-```
-
-Useful import and CLI smoke checks:
-
-```bash
-python3 -m compileall -q Gizmo SAM AgentFugue sam_toolkit
-sam-toolkit doctor
-PYTHONPATH="$PWD" python3 SAM/inference/run_task_with_memory.py --help
-PYTHONPATH="$PWD" python3 AgentFugue/inference/run_task.py --help
+python3 -m compileall -q gizmo gizmo_runtime SAM/inference AgentFugue/inference SAM/memory_ablation/inference
+python3 -m unittest discover gizmo_runtime/tests
+PYTHONPATH="$PWD" python3 -m gizmo doctor
+PYTHONPATH="$PWD" python3 -m gizmo list
+PYTHONPATH="$PWD" python3 -m gizmo run bc --family deepseek --mode single -- --help
+PYTHONPATH="$PWD" python3 -m gizmo score bc result.jsonl -- --help
 ```
 
 Network-dependent runs additionally require working Serper, Jina Reader, and
@@ -279,8 +264,8 @@ model endpoints.
 
 ## Development Notes
 
-- Keep public names stable and descriptive. New code should use `memory`
-  naming, not historical version suffixes.
+- New user-facing code belongs in `gizmo`.
+- Low-level adapters belong in `gizmo_runtime`.
 - Keep benchmark outputs under ignored `results/` and `logs/` directories.
 - Do not hard-code API keys. Use environment variables or local untracked files.
 - `third_party/AggAgent` is vendored; avoid editing it unless the aggregation

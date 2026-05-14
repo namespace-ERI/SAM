@@ -7,7 +7,7 @@ try:
 except ImportError:  # pragma: no cover - optional runtime dependency
     tiktoken = None
 
-from Gizmo.prompts.system_prompt import (
+from gizmo_runtime.prompts.system_prompt import (
     BC_QWEN_SYSTEM_PROMPT,
     BC_QWEN_SYSTEM_PROMPT_MULTI,
     BCP_QWEN_SYSTEM_PROMPT,
@@ -31,10 +31,10 @@ from Gizmo.prompts.system_prompt import (
     WS_NATIVE_MULTI_SYSTEM_PROMPT_ZH,
 )
 if TYPE_CHECKING:
-    from Gizmo.tools.local_search_tool import LocalSearchTool
-    from Gizmo.tools.local_visit_tool import LocalVisitTool
-    from Gizmo.tools.search_tool import SearchTool
-    from Gizmo.tools.visit_tool import VisitTool
+    from gizmo_runtime.tools.local_search_tool import LocalSearchTool
+    from gizmo_runtime.tools.local_visit_tool import LocalVisitTool
+    from gizmo_runtime.tools.search_tool import SearchTool
+    from gizmo_runtime.tools.visit_tool import VisitTool
 
 
 CorpusSearcher = Union["LocalSearchTool", "SearchTool"]
@@ -528,7 +528,7 @@ def select_multi_system_prompt(
 
 
 def is_online_searcher(corpus_searcher: CorpusSearcher) -> bool:
-    from Gizmo.tools.search_tool import SearchTool
+    from gizmo_runtime.tools.search_tool import SearchTool
 
     return isinstance(corpus_searcher, SearchTool)
 
@@ -594,7 +594,7 @@ def install_hard_context_window_guard(
     if encoder is None and tiktoken is not None:
         encoder = tiktoken.get_encoding("cl100k_base")
 
-    from Gizmo.agents.base_agent import ContextManager
+    from gizmo_runtime.agents.base_agent import ContextManager
 
     class _HardContextWindowGuard(ContextManager):
         def __init__(self) -> None:
@@ -644,10 +644,10 @@ def build_visit_tool(
     base_url: str,
     model: str,
 ):
-    from Gizmo.tools.local_search_tool import LocalSearchTool
-    from Gizmo.tools.local_visit_tool import LocalVisitTool
-    from Gizmo.tools.search_tool import SearchTool
-    from Gizmo.tools.visit_tool import VisitTool
+    from gizmo_runtime.tools.local_search_tool import LocalSearchTool
+    from gizmo_runtime.tools.local_visit_tool import LocalVisitTool
+    from gizmo_runtime.tools.search_tool import SearchTool
+    from gizmo_runtime.tools.visit_tool import VisitTool
 
     visit_api_key = getattr(config, "auxiliary_model_api_key", None) or api_key
     visit_base_url = getattr(config, "auxiliary_model_base_url", None) or base_url

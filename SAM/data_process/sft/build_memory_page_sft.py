@@ -2,7 +2,7 @@
 """
 Build SFT data for the page-summary ability of SAM's memory agent.
 
-This script is intentionally standalone and does not depend on Gizmo.
+This script is intentionally standalone and does not depend on gizmo_runtime.
 
 Pipeline
 --------

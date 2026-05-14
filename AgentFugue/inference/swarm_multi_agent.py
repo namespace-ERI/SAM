@@ -23,8 +23,8 @@ from agent_tool_utils import (
     resolve_reasoning_output_max_tokens,
     select_multi_system_prompt,
 )
-from Gizmo.agents.base_agent import ToolCallRecord
-from Gizmo.tools.base_tool import BaseTool
+from gizmo_runtime.agents.base_agent import ToolCallRecord
+from gizmo_runtime.tools.base_tool import BaseTool
 from multi_agent_config import Configuration
 from naive_multi_agent import (
     AgentRunSpec,
@@ -542,7 +542,7 @@ def run_swarm_multi_agent(
         spec=meta_spec,
     )
     if not any(getattr(tool, "name", "") == "code_interpreter" for tool in meta_tools):
-        from Gizmo.tools.python_tool import PythonTool
+        from gizmo_runtime.tools.python_tool import PythonTool
 
         meta_tools.append(PythonTool())
     meta_tools.extend([CreateSubagentTool(runtime), AssignTaskTool(runtime)])

@@ -4,8 +4,8 @@ from typing import TYPE_CHECKING, Any, Dict
 from multi_agent_config import Configuration
 
 if TYPE_CHECKING:
-    from Gizmo.tools.local_search_tool import LocalSearchTool
-    from Gizmo.tools.search_tool import SearchTool
+    from gizmo_runtime.tools.local_search_tool import LocalSearchTool
+    from gizmo_runtime.tools.search_tool import SearchTool
 
 
 DATASET_ALIASES = {
@@ -142,12 +142,12 @@ def build_corpus_searcher(config: Configuration, dataset: str) -> Any:
     validate_dataset_config(config, dataset_name)
 
     if is_online_dataset(dataset_name):
-        from Gizmo.tools.search_tool import SearchTool
+        from gizmo_runtime.tools.search_tool import SearchTool
 
         print("Initializing SearchTool ...")
         return SearchTool(api_key=config.search_api_key)
 
-    from Gizmo.tools.local_search_tool import LocalSearchTool
+    from gizmo_runtime.tools.local_search_tool import LocalSearchTool
 
     print("Initializing LocalSearchTool ...")
     return LocalSearchTool(
